@@ -65,7 +65,7 @@ function pageHome() {
   const pts = Session.patients();
   let greet = '';
   if (pts.length) {
-    greet = `<div class="card blue">
+    greet = `<div class="card greet">
       <p><strong>${esc(Session.displayName())}</strong> 님, 안녕하세요.</p>
       ${pts.map(c => {
         const r = Biz.activeReservation(c.id), due = Biz.nextDue(c);
@@ -82,8 +82,16 @@ function pageHome() {
   }
 
   return `
+    <section class="hero" role="img" aria-label="맑은 하늘과 산소 방울 그림">
+      <div class="hero-text">
+        <span class="eyebrow">가정용 산소발생기 렌탈</span>
+        <p class="hero-title">맑은 숨,<br>편안한 하루</p>
+        <p class="hero-sub">정기 점검부터 고장 접수까지<br>집에서 편하게 신청하세요</p>
+      </div>
+    </section>
+    <div class="home-body">
     ${greet}
-    <h1 style="margin-top:${pts.length ? '1rem' : '.4rem'}">무엇을 도와드릴까요?</h1>
+    <h1 class="home-q">무엇을 도와드릴까요?</h1>
     <div class="big-menu">
       <a class="big-btn primary" href="#/reserve">
         <span class="ico">${ic('calendar')}</span>
@@ -109,7 +117,8 @@ function pageHome() {
       ${esc(APP.name)} · 대표 전화 ${APP.phone} (24시간)<br>
       서비스 지역: 대구 · 경북 · 경남 · 부산<br>
       <a href="#/admin">관리자</a>
-    </footer>`;
+    </footer>
+    </div>`;
 }
 function logout() { Session.clear(); toast('로그아웃했어요'); go('#/'); render(); }
 
@@ -383,11 +392,10 @@ const FS = { pid: null, photo: null, done: false };
 function pageFault() {
   const top = `
     <h1>고장 신고</h1>
-    <div class="card red">
-      <p style="font-size:1.2rem"><strong style="color:var(--red-d)">${ic('alert')} 숨이 많이 차면 즉시 119에 연락하세요.</strong></p>
-      <a class="btn red" href="tel:119">${ic('phone')} 119 전화하기</a>
-      <p style="margin-top:12px">산소가 나오지 않는 등 <strong>급한 고장</strong>은 바로 전화 주세요. 24시간 연결됩니다.</p>
-      ${callBtn('긴급 전화', '')}
+    <div class="card urgent">
+      <p class="urgent-title">${ic('alert')} 급한 고장은 바로 전화 주세요</p>
+      <p>산소가 나오지 않거나 숨쉬기가 힘드시면 기다리지 말고 지금 전화 주세요. <strong>24시간 연결됩니다.</strong></p>
+      ${callBtn('긴급 전화')}
     </div>`;
   if (FS.done) {
     return top.replace('<h1>고장 신고</h1>', '') + `
@@ -606,7 +614,7 @@ function pageSupport() {
     ['점검은 얼마나 자주 하나요?', `${db.settings.cycleMonths}~4개월마다 한 번 집으로 방문해 점검해요. 예정일 2주 전쯤 문자로 알려드려요.`],
     ['방문 시간은 언제 알 수 있나요?', '예약할 때는 오전/오후만 고르시고, 정확한 시간은 방문 전날 문자로 알려드려요.'],
     ['예약을 바꾸고 싶어요.', '방문 전날 이전까지는 이 사이트의 "점검 예약"에서 바꾸거나 취소할 수 있어요. 방문 전날부터는 전화로 연락 주세요.'],
-    ['기계에서 알람이 울려요.', '산소가 나오지 않거나 숨이 차면 바로 전화 주세요(24시간). 숨이 많이 차면 119에 먼저 연락하세요. 급하지 않은 증상은 "고장 신고"로 남겨 주셔도 돼요.'],
+    ['기계에서 알람이 울려요.', '산소가 나오지 않거나 숨이 차면 바로 전화 주세요(24시간). 급하지 않은 증상은 "고장 신고"로 남겨 주셔도 돼요.'],
     ['보호자가 대신 예약할 수 있나요?', '네. 보호자 번호가 등록되어 있으면 보호자 번호로 로그인해서 예약할 수 있어요. 보호자 한 분이 여러 환자를 함께 관리할 수도 있어요.'],
     ['로그인이 안 돼요.', '렌탈 계약 때 알려주신 번호로만 로그인할 수 있어요. 번호가 바뀌었으면 전화로 알려주세요.'],
     ['처방전 기간이 끝나면 어떻게 하나요?', '병원에서 처방전을 새로 받아야 계속 지원을 받을 수 있어요. 만료가 다가오면 문자로 알려드려요.'],
@@ -644,7 +652,8 @@ function render() {
   const isAdmin = route === 'admin';
   document.body.classList.toggle('admin', isAdmin);
   $app.classList.toggle('wide', isAdmin);
-  document.getElementById('brand').textContent = isAdmin ? `${APP.name} 관리자` : APP.name;
+  document.getElementById('brandText').textContent = isAdmin ? `${APP.name} 관리자` : APP.name;
+  $app.classList.toggle('is-home', route === '');
   document.getElementById('brand').href = isAdmin ? '#/admin' : '#/';
   document.querySelectorAll('.bottomnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
   $app.innerHTML = fn(params);
