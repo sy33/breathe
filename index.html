@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f5c8c">
+  <title>우리집 산소케어 - 산소발생기 렌탈 고객센터</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 모든 화면 상단에 고정되는 긴급 전화 -->
+  <header class="topbar" id="topbar">
+    <a href="#/" class="brand" id="brand">우리집 산소케어</a>
+    <a class="sos" id="sos" href="tel:15880000">
+      <span class="sos-main">📞 긴급 전화</span>
+      <span class="sos-sub">24시간 연결됩니다</span>
+    </a>
+  </header>
+
+  <main id="app" class="page" tabindex="-1"></main>
+
+  <nav class="bottomnav" id="bottomnav">
+    <a href="#/" data-nav="home"><span class="ico">🏠</span>처음 화면</a>
+    <a href="#/mypage" data-nav="mypage"><span class="ico">👤</span>내 정보</a>
+    <a href="#/support" data-nav="support"><span class="ico">❓</span>고객센터</a>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 엑셀(.xlsx) 읽기/쓰기용 (없으면 CSV로 동작) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,648 @@
+/* =========================================================
+   고객 화면 + 화면 전환(라우터)
+   ========================================================= */
+
+const $app = document.getElementById('app');
+
+/* ---------- 로그인 상태 ---------- */
+const Session = {
+  get() { try { return JSON.parse(sessionStorage.getItem('o2care_session')); } catch (e) { return null; } },
+  set(phone) { sessionStorage.setItem('o2care_session', JSON.stringify({ phone: digits(phone) })); },
+  clear() { sessionStorage.removeItem('o2care_session'); },
+  phone() { const s = Session.get(); return s && s.phone; },
+  patients() { const p = Session.phone(); return p ? Biz.patientsFor(p) : []; },
+  // 로그인한 사람의 이름 (본인이면 환자 이름, 보호자면 보호자 이름)
+  displayName() {
+    const p = Session.phone(); if (!p) return '';
+    const self = db.customers.find(c => c.phone === p); if (self) return self.name;
+    const g = db.customers.find(c => c.guardianPhone === p); return g ? (g.guardianName || '보호자') : '';
+  },
+};
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function go(hash) { location.hash = hash; }
+function callBtn(label, cls) {
+  return `<a class="btn ${cls || 'red'}" href="tel:${APP.phoneTel}">📞 ${label || '전화하기'} ${APP.phone}</a>`;
+}
+function needLogin(next) {
+  return `
+    <h1>로그인이 필요해요</h1>
+    <div class="card blue"><p>휴대폰 번호로 간단히 확인한 뒤 이용할 수 있어요.</p></div>
+    <a class="btn" href="#/login?next=${encodeURIComponent(next)}">휴대폰 번호로 로그인</a>
+    <a class="btn line" href="#/">처음 화면으로</a>`;
+}
+function stepsBar(cur, total) {
+  return `<div class="steps" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < cur ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="step-label">${total}단계 중 ${cur}단계</div>`;
+}
+function ddayText(date) {
+  const n = D.diff(D.today(), date);
+  if (n === 0) return '오늘';
+  return n > 0 ? `${n}일 남음` : `${-n}일 지남`;
+}
+
+/* =========================================================
+   4-1. 홈
+   ========================================================= */
+function pageHome() {
+  const pts = Session.patients();
+  let greet = '';
+  if (pts.length) {
+    greet = `<div class="card blue">
+      <p><strong>${esc(Session.displayName())}</strong> 님, 안녕하세요.</p>
+      ${pts.map(c => {
+        const r = Biz.activeReservation(c.id), due = Biz.nextDue(c);
+        const late = D.diff(D.today(), due) < 0;
+        return `<div style="margin-top:12px">
+          ${pts.length > 1 ? `<strong>${esc(c.name)} 님</strong><br>` : ''}
+          ${r
+            ? `<span class="badge green">예약됨</span> <strong>${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}</strong> 방문 예정`
+            : `다음 점검 예정일 <span class="big-date" style="font-size:1.25rem">${D.fmt(due)}</span>
+               <span class="badge ${late ? 'red' : 'amber'}">${ddayText(due)}</span>`}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  return `
+    ${greet}
+    <h1 style="margin-top:${pts.length ? '1rem' : '.4rem'}">무엇을 도와드릴까요?</h1>
+    <div class="big-menu">
+      <a class="big-btn primary" href="#/reserve">
+        <span class="ico">🗓️</span>
+        <span><strong>점검 예약</strong><span class="desc">정기 점검 날짜를 정해요</span></span>
+      </a>
+      <a class="big-btn danger" href="#/fault">
+        <span class="ico">🔧</span>
+        <span><strong>고장 신고</strong><span class="desc">기계가 이상할 때 알려주세요</span></span>
+      </a>
+      <a class="big-btn" href="#/consult">
+        <span class="ico">📝</span>
+        <span><strong>신규 상담</strong><span class="desc">산소발생기를 처음 빌리려면</span></span>
+      </a>
+    </div>
+    ${pts.length
+      ? `<a class="btn line" href="#/mypage">내 기기·예약 내역 보기</a>
+         <button class="btn gray" onclick="logout()">로그아웃</button>`
+      : `<a class="btn line" href="#/login">이미 사용 중이세요? 로그인</a>`}
+    <footer class="foot">
+      ${esc(APP.name)} · 대표 전화 ${APP.phone} (24시간)<br>
+      서비스 지역: 대구 · 경북 · 경남 · 부산<br>
+      <a href="#/admin">관리자</a>
+    </footer>`;
+}
+function logout() { Session.clear(); toast('로그아웃했어요'); go('#/'); render(); }
+
+/* =========================================================
+   4-2. 로그인
+   ========================================================= */
+const LS = { step: 'phone', phone: '', code: '', next: '' };
+
+function pageLogin(params) {
+  LS.next = params.get('next') || LS.next || '#/';
+  if (LS.step === 'phone' || LS.step === 'notfound') {
+    return `
+      <h1>휴대폰 번호로 로그인</h1>
+      <p class="muted">렌탈 계약 때 알려주신 번호(본인 또는 보호자)를 입력해 주세요.</p>
+      <label class="lbl" for="ph">휴대폰 번호</label>
+      <input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" value="${esc(fmtPhone(LS.phone))}">
+      <button class="btn" onclick="loginSend()">인증번호 받기</button>
+      ${LS.step === 'notfound' ? `
+        <div class="card red">
+          <p style="font-size:1.15rem"><strong>등록된 정보가 없어요.</strong></p>
+          <p>전화 주시면 바로 확인해 드릴게요.</p>
+          ${callBtn('전화하기')}
+          <p class="small muted">처음 렌탈을 원하시면 <a href="#/consult">신규 상담 신청</a>을 해 주세요.</p>
+        </div>` : ''}
+      <div class="demo-box"><strong>시제품 체험용 번호</strong><br>
+        환자 본인: 010-1111-1111 (김영수)<br>
+        보호자(환자 2명): 010-9999-0000 (김민지)<br>
+        부산 고객: 010-3333-3333 (박철호)</div>`;
+  }
+  // 인증번호 입력
+  return `
+    <h1>인증번호 입력</h1>
+    <p><strong>${esc(fmtPhone(LS.phone))}</strong> 번호로 문자를 보냈어요.<br>문자에 있는 숫자 6개를 입력해 주세요.</p>
+    <label class="lbl" for="code">인증번호</label>
+    <input id="code" class="code-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="______">
+    <button class="btn" onclick="loginVerify()">확인</button>
+    <div class="btn-row">
+      <button class="btn line" onclick="loginSend(true)">다시 받기</button>
+      <button class="btn gray" onclick="LS.step='phone';render()">번호 바꾸기</button>
+    </div>
+    <div class="demo-box"><strong>시제품 안내:</strong> 실제 문자 대신 여기에 보여드려요 → 인증번호 <strong style="font-size:1.3rem">${LS.code}</strong></div>`;
+}
+function loginSend(resend) {
+  if (!resend) LS.phone = digits(document.getElementById('ph').value);
+  if (LS.phone.length < 10) { toast('휴대폰 번호를 다시 확인해 주세요'); return; }
+  if (!Biz.patientsFor(LS.phone).length) { LS.step = 'notfound'; render(); return; }
+  LS.code = String(Math.floor(100000 + Math.random() * 900000));
+  Biz.sendSMS(LS.phone, `[${APP.name}] 인증번호 [${LS.code}]를 입력해 주세요.`, '인증');
+  LS.step = 'code'; render();
+  if (resend) toast('인증번호를 다시 보냈어요');
+  setTimeout(() => document.getElementById('code')?.focus(), 50);
+}
+function loginVerify() {
+  const v = digits(document.getElementById('code').value);
+  if (v !== LS.code) { toast('인증번호가 맞지 않아요'); return; }
+  Session.set(LS.phone);
+  const next = LS.next;
+  Object.assign(LS, { step: 'phone', phone: '', code: '', next: '' });
+  toast('로그인했어요');
+  // 보호자로 여러 환자가 연결되어 있으면 환자 목록부터 보여줌
+  if (Session.patients().length > 1 && next === '#/') { go('#/patients'); return; }
+  go(next);
+}
+
+/* 보호자 로그인 후: 연결된 환자 목록 */
+function pagePatients() {
+  const pts = Session.patients();
+  if (!pts.length) return needLogin('#/patients');
+  return `
+    <h1>연결된 환자</h1>
+    <p class="muted">${esc(Session.displayName())} 님이 관리하는 분들이에요.</p>
+    ${pts.map(c => {
+      const r = Biz.activeReservation(c.id);
+      return `<div class="card">
+        <h3 style="margin-top:0">${esc(c.name)} 님 <span class="badge">${esc(c.region)}</span></h3>
+        <p class="muted small">${esc(c.address)}</p>
+        <p>${r ? `<span class="badge green">예약됨</span> ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}`
+                : `다음 점검 예정일 <strong>${D.fmt(Biz.nextDue(c))}</strong>`}</p>
+        <div class="btn-row">
+          <button class="btn sm" onclick="startReserve('${c.id}')">점검 예약</button>
+          <button class="btn sm line" onclick="MP.pid='${c.id}';go('#/mypage')">자세히</button>
+        </div>
+      </div>`;
+    }).join('')}
+    <a class="btn line" href="#/">처음 화면으로</a>`;
+}
+
+/* =========================================================
+   4-3. 점검 예약
+   ========================================================= */
+const RS = { pid: null, date: null, slot: null, contact: '', month: null, editId: null, mode: null, doneId: null };
+function resetRS() { Object.assign(RS, { pid: null, date: null, slot: null, contact: '', month: null, editId: null, mode: null, doneId: null }); }
+function startReserve(pid) { resetRS(); RS.pid = pid; go('#/reserve'); render(); }
+
+function pageReserve() {
+  const pts = Session.patients();
+  if (!pts.length) return needLogin('#/reserve');
+  if (RS.pid && !pts.find(c => c.id === RS.pid)) resetRS();
+  if (!RS.pid && pts.length === 1) RS.pid = pts[0].id;
+
+  // 환자 선택 (보호자)
+  if (!RS.pid) {
+    return `<h1>누구의 점검을 예약할까요?</h1>
+      ${pts.map(c => `<button class="btn line" style="justify-content:space-between" onclick="RS.pid='${c.id}';render()">
+        <span>${esc(c.name)} 님</span><span class="small">${esc(c.region)} ›</span></button>`).join('')}`;
+  }
+  const c = Biz.customer(RS.pid);
+
+  // 예약 완료 화면
+  if (RS.mode === 'done') {
+    const r = db.reservations.find(x => x.id === RS.doneId);
+    return `
+      <div class="card green" style="text-align:center">
+        <div style="font-size:3rem">✅</div>
+        <h1 style="margin:.2rem 0">예약이 완료됐어요</h1>
+        <p class="big-date">${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}</p>
+        <p>${esc(c.name)} 님 댁으로 방문해요.</p>
+      </div>
+      <div class="card"><p>📩 예약 내용을 문자로 보내드렸어요.</p>
+        <p>📞 정확한 방문 시간은 <strong>방문 전날</strong> 문자로 알려드려요.</p></div>
+      <a class="btn" href="#/" onclick="resetRS()">처음 화면으로</a>`;
+  }
+
+  const existing = Biz.activeReservation(c.id);
+  // 이미 예약이 있으면: 확인 / 변경 / 취소
+  if (existing && !RS.mode) {
+    const ok = Biz.canChangeOnline(existing);
+    return `
+      <h1>${esc(c.name)} 님 예약</h1>
+      <div class="card blue">
+        <p>방문 예정일</p>
+        <p class="big-date">${D.fmt(existing.date)} ${SLOT_LABEL[existing.slot]}</p>
+        <p class="muted">${SLOT_TIME[existing.slot]} · 연락처 ${esc(fmtPhone(existing.contactPhone))}</p>
+      </div>
+      ${ok ? `
+        <button class="btn" onclick="RS.mode='edit';RS.editId='${existing.id}';render()">날짜 바꾸기</button>
+        <button class="btn line" onclick="cancelReservation('${existing.id}')">예약 취소하기</button>
+        <p class="small muted">방문 전날부터는 전화로만 바꾸거나 취소할 수 있어요.</p>`
+      : `<div class="card amber"><p><strong>방문 전날부터는 전화로만</strong> 바꾸거나 취소할 수 있어요.</p></div>
+         ${callBtn('전화로 변경하기', '')}`}
+      ${pts.length > 1 ? `<button class="btn gray" onclick="resetRS();render()">다른 분 예약하기</button>` : ''}
+      <a class="btn gray" href="#/">처음 화면으로</a>`;
+  }
+
+  const total = pts.length > 1 ? 4 : 3;
+  const off = pts.length > 1 ? 1 : 0;
+  const head = `<h1>${RS.mode === 'edit' ? '예약 날짜 바꾸기' : '점검 예약'}</h1>
+    ${pts.length > 1 ? `<p class="muted">${esc(c.name)} 님 · <a href="#" onclick="resetRS();render();return false">다른 분 선택</a></p>` : ''}`;
+
+  // 1) 날짜 선택
+  if (!RS.date) {
+    const day = Biz.regionDay(c);
+    if (day === undefined || day === null || day === '') {
+      return head + `<div class="card amber"><p>주소 지역 확인이 필요해요. 전화로 예약해 주세요.</p></div>${callBtn('전화로 예약하기', '')}`;
+    }
+    return head + stepsBar(1 + off, total) + `
+      <h2>날짜를 골라 주세요</h2>
+      <div class="card blue"><p><strong>${esc(c.region)}</strong> 지역은 매주 <strong>${DAY_NAMES[day]}요일</strong>에 방문해요.</p>
+        <p class="small">파란 테두리 날짜만 고를 수 있어요.</p></div>
+      ${calendarHTML(c)}
+      <button class="btn gray" onclick="${RS.mode === 'edit' ? "RS.mode=null;RS.editId=null;render()" : "go('#/')"}">뒤로</button>`;
+  }
+
+  // 2) 오전/오후
+  if (!RS.slot) {
+    return head + stepsBar(2 + off, total) + `
+      <h2>${D.fmt(RS.date)}, 언제가 좋으세요?</h2>
+      ${['am', 'pm'].map(s => {
+        const left = Biz.remaining(RS.date, s, RS.editId);
+        return `<button class="slot-btn" ${left ? '' : 'disabled'} onclick="RS.slot='${s}';render()">
+          <strong>${SLOT_LABEL[s]}</strong> ${left ? `<span class="badge blue">${left}자리 남음</span>` : `<span class="badge red">마감</span>`}
+          <span class="meta">${SLOT_TIME[s]}</span></button>`;
+      }).join('')}
+      <p class="small muted">정확한 시간은 방문 전날 문자로 알려드려요.</p>
+      <button class="btn gray" onclick="RS.date=null;render()">날짜 다시 고르기</button>`;
+  }
+
+  // 3) 연락처 확인
+  if (!RS.contact) RS.contact = Session.phone();
+  return head + stepsBar(3 + off, total) + `
+    <h2>방문 당일 연락받을 번호</h2>
+    <p class="muted">기사님이 출발할 때 이 번호로 연락드려요.</p>
+    <input id="contact" type="tel" inputmode="numeric" value="${esc(fmtPhone(RS.contact))}">
+    <div class="card">
+      <dl class="kv">
+        <dt>환자</dt><dd>${esc(c.name)} 님</dd>
+        <dt>주소</dt><dd>${esc(c.address)}</dd>
+        <dt>방문일</dt><dd>${D.fmt(RS.date)} ${SLOT_LABEL[RS.slot]}</dd>
+      </dl>
+    </div>
+    <button class="btn green" onclick="confirmReservation()">${RS.mode === 'edit' ? '이 날짜로 바꾸기' : '예약하기'}</button>
+    <button class="btn gray" onclick="RS.slot=null;render()">뒤로</button>`;
+}
+
+function calendarHTML(c) {
+  const first = Biz.firstBookable(), last = Biz.lastBookable(), due = Biz.nextDue(c);
+  const regionDay = Biz.regionDay(c);
+  if (!RS.month) {
+    // 점검 예정일이 예약 가능 범위면 그 달부터, 아니면 첫 예약 가능 달
+    const start = due && due > first && due <= last ? due : first;
+    RS.month = start.slice(0, 7);
+  }
+  const [y, m] = RS.month.split('-').map(Number);
+  const startDow = new Date(y, m - 1, 1).getDay();
+  const days = new Date(y, m, 0).getDate();
+  const prevOK = RS.month > first.slice(0, 7), nextOK = RS.month < last.slice(0, 7);
+  let cells = DAY_NAMES.map((d, i) => `<div class="dow ${i === 0 ? 'sun' : ''}">${d}</div>`).join('');
+  for (let i = 0; i < startDow; i++) cells += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = `${RS.month}-${String(d).padStart(2, '0')}`;
+    const inRange = ds >= first && ds <= last && D.dow(ds) === regionDay;
+    const full = inRange && !Biz.remaining(ds, 'am', RS.editId) && !Biz.remaining(ds, 'pm', RS.editId);
+    const isDue = ds === due;
+    let cls = 'day', tag = '';
+    if (inRange && !full) cls += ' open';
+    if (full) { cls += ' full'; tag = '<span class="tag">마감</span>'; }
+    if (isDue) { cls += ' due'; if (!tag) tag = '<span class="tag">예정일</span>'; }
+    cells += inRange && !full
+      ? `<button class="${cls}" onclick="RS.date='${ds}';render()" aria-label="${D.fmt(ds)} 선택">${d}${tag}</button>`
+      : `<div class="${cls}">${d}${tag}</div>`;
+  }
+  const shift = n => { const d = new Date(y, m - 1 + n, 1); return D.ymd(d).slice(0, 7); };
+  return `
+    <div class="cal-head">
+      <button class="cal-nav" ${prevOK ? '' : 'disabled'} onclick="RS.month='${shift(-1)}';render()" aria-label="이전 달">‹</button>
+      <strong>${y}년 ${m}월</strong>
+      <button class="cal-nav" ${nextOK ? '' : 'disabled'} onclick="RS.month='${shift(1)}';render()" aria-label="다음 달">›</button>
+    </div>
+    <div class="cal">${cells}</div>
+    <div class="legend">
+      <span><b style="border:2px solid var(--blue);background:#fff"></b>예약 가능</span>
+      <span><b style="background:#eef1f3"></b>마감</span>
+      <span><b style="background:#fff;box-shadow:inset 0 -5px 0 #f2b84b;border:1px solid #ddd"></b>점검 예정일</span>
+    </div>`;
+}
+
+function confirmReservation() {
+  const contact = digits(document.getElementById('contact').value);
+  if (contact.length < 10) { toast('연락처를 다시 확인해 주세요'); return; }
+  if (!Biz.remaining(RS.date, RS.slot, RS.editId)) { toast('방금 마감됐어요. 다른 시간을 골라 주세요'); RS.slot = null; render(); return; }
+  const c = Biz.customer(RS.pid);
+  let r;
+  if (RS.mode === 'edit') {
+    r = db.reservations.find(x => x.id === RS.editId);
+    Object.assign(r, { date: RS.date, slot: RS.slot, contactPhone: contact, updatedAt: new Date().toISOString() });
+    Biz.sendSMS(contact, `[${APP.name}] ${c.name}님 점검 방문일이 ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}로 변경되었습니다. 정확한 시간은 방문 전날 안내드립니다.`, '예약변경');
+  } else {
+    r = { id: uid(), customerId: c.id, date: RS.date, slot: RS.slot, contactPhone: contact, status: '예약', by: Session.phone(), createdAt: new Date().toISOString() };
+    db.reservations.push(r);
+    Biz.sendSMS(contact, `[${APP.name}] ${c.name}님 정기 점검이 ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}로 예약되었습니다. 정확한 시간은 방문 전날 안내드립니다. 문의 ${APP.phone}`, '예약완료');
+  }
+  saveDB();
+  const pid = RS.pid; resetRS(); RS.pid = pid; RS.mode = 'done'; RS.doneId = r.id;
+  render();
+}
+function cancelReservation(id) {
+  const r = db.reservations.find(x => x.id === id);
+  if (!Biz.canChangeOnline(r)) { toast('방문 전날부터는 전화로 취소해 주세요'); return; }
+  if (!confirm(`${D.fmt(r.date)} ${SLOT_LABEL[r.slot]} 예약을 취소할까요?`)) return;
+  r.status = '취소'; r.updatedAt = new Date().toISOString();
+  const c = Biz.customer(r.customerId);
+  Biz.sendSMS(r.contactPhone, `[${APP.name}] ${c.name}님 ${D.fmt(r.date)} 점검 예약이 취소되었습니다.`, '예약취소');
+  saveDB(); toast('예약을 취소했어요'); render();
+}
+
+/* =========================================================
+   4-4. 고장 신고
+   ========================================================= */
+const FS = { pid: null, photo: null, done: false };
+
+function pageFault() {
+  const top = `
+    <h1>고장 신고</h1>
+    <div class="card red">
+      <p style="font-size:1.2rem"><strong>⚠️ 숨이 많이 차면 즉시 119에 연락하세요.</strong></p>
+      <a class="btn red" href="tel:119">🚑 119 전화하기</a>
+      <p style="margin-top:12px">산소가 나오지 않는 등 <strong>급한 고장</strong>은 바로 전화 주세요. 24시간 연결됩니다.</p>
+      ${callBtn('긴급 전화', '')}
+    </div>`;
+  if (FS.done) {
+    return top.replace('<h1>고장 신고</h1>', '') + `
+      <div class="card green" style="text-align:center">
+        <div style="font-size:3rem">📨</div>
+        <h1 style="margin:.2rem 0">접수되었어요</h1>
+        <p>담당자가 확인하고 연락드릴게요.</p>
+      </div>
+      <a class="btn" href="#/" onclick="FS.done=false">처음 화면으로</a>`;
+  }
+  const pts = Session.patients();
+  if (!pts.length) {
+    return top + `
+      <h2>급하지 않은 이상 증상은 온라인으로</h2>
+      <p class="muted">로그인하면 증상을 남길 수 있어요.</p>
+      <a class="btn line" href="#/login?next=${encodeURIComponent('#/fault')}">로그인하고 접수하기</a>`;
+  }
+  if (!FS.pid || !pts.find(c => c.id === FS.pid)) FS.pid = pts[0].id;
+  return top + `
+    <h2>급하지 않은 이상 증상 접수</h2>
+    ${pts.length > 1 ? `<label class="lbl">어느 분의 기기인가요?</label>
+      <div class="choices">${pts.map(c => `<label class="choice"><input type="radio" name="fpid" value="${c.id}" ${c.id === FS.pid ? 'checked' : ''} onchange="FS.pid=this.value"><span>${esc(c.name)} 님</span></label>`).join('')}</div>` : ''}
+    <label class="lbl">어떤 증상인가요? (여러 개 선택 가능)</label>
+    <div class="choices">
+      ${SYMPTOMS.map(s => `<label class="choice"><input type="checkbox" name="sym" value="${s}"><span>${s}</span></label>`).join('')}
+    </div>
+    <label class="lbl" for="fmemo">자세한 내용 (선택)</label>
+    <textarea id="fmemo" placeholder="예) 밤에 삐- 소리가 2번 났어요"></textarea>
+    <label class="lbl" for="fphoto">사진 첨부 (선택)</label>
+    <input id="fphoto" type="file" accept="image/*" onchange="faultPhoto(this)" style="font-size:1rem">
+    ${FS.photo ? `<img class="photo-preview" src="${FS.photo}" alt="첨부한 사진">` : ''}
+    <button class="btn" onclick="submitFault()">접수하기</button>`;
+}
+function faultPhoto(input) {
+  const f = input.files[0]; if (!f) return;
+  const img = new Image(), rd = new FileReader();
+  rd.onload = () => { img.src = rd.result; };
+  img.onload = () => { // 저장 용량을 줄이려고 축소
+    const max = 900, s = Math.min(1, max / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas'); cv.width = img.width * s; cv.height = img.height * s;
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    FS.photo = cv.toDataURL('image/jpeg', .7);
+    const memo = document.getElementById('fmemo').value;
+    const checked = [...document.querySelectorAll('input[name=sym]:checked')].map(x => x.value);
+    render();
+    document.getElementById('fmemo').value = memo;
+    document.querySelectorAll('input[name=sym]').forEach(x => { x.checked = checked.includes(x.value); });
+  };
+  rd.readAsDataURL(f);
+}
+function submitFault() {
+  const sym = [...document.querySelectorAll('input[name=sym]:checked')].map(x => x.value);
+  const memo = document.getElementById('fmemo').value.trim();
+  if (!sym.length) { toast('증상을 하나 이상 골라 주세요'); return; }
+  const c = Biz.customer(FS.pid);
+  db.faults.unshift({ id: uid(), customerId: c.id, symptoms: sym, memo, photo: FS.photo, status: '접수', reporter: Session.phone(), createdAt: new Date().toISOString() });
+  Biz.sendSMS('관리자', `[고장접수] ${c.name}(${c.region}) - ${sym.join(', ')}`, '관리자알림');
+  saveDB();
+  FS.photo = null; FS.done = true; render(); window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   4-5. 신규 상담 신청
+   ========================================================= */
+let consultDone = false;
+function pageConsult() {
+  if (consultDone) {
+    return `
+      <div class="card green" style="text-align:center">
+        <div style="font-size:3rem">☎️</div>
+        <h1 style="margin:.2rem 0">상담 신청이 접수됐어요</h1>
+        <p>말씀하신 시간에 전화드릴게요.</p>
+      </div>
+      <div class="card"><h3 style="margin-top:0">진행 순서</h3>
+        <ol style="padding-left:1.2em;margin:0"><li>전화 상담</li><li>필요한 서류 안내</li><li>집으로 설치 방문</li></ol></div>
+      <a class="btn" href="#/" onclick="consultDone=false">처음 화면으로</a>`;
+  }
+  return `
+    <h1>신규 렌탈 상담 신청</h1>
+    <p class="muted">신청하시면 전화로 자세히 안내해 드려요.</p>
+
+    <details class="faq" open><summary>누가 이용할 수 있나요?</summary><div>
+      의사에게 <strong>가정 산소치료 처방</strong>을 받은 분이 이용할 수 있어요.<br>
+      주로 만성 폐질환 등으로 혈액 속 산소가 부족한 분들이에요. 처방이 아직 없어도 상담은 가능해요.</div></details>
+    <details class="faq"><summary>어떤 서류가 필요한가요?</summary><div>
+      · 병원에서 받은 산소치료 처방전<br>
+      · 검사 결과지 (산소 수치 검사)<br>
+      · 건강보험 요양비 신청에 필요한 서류<br>
+      정확한 서류는 상담할 때 하나씩 안내해 드려요.</div></details>
+    <details class="faq"><summary>비용 지원을 받을 수 있나요?</summary><div>
+      조건에 맞으면 <strong>국민건강보험 요양비</strong>로 렌탈 비용의 상당 부분을 지원받을 수 있어요.
+      지원 조건과 본인 부담금은 상담할 때 자세히 알려드려요.</div></details>
+
+    <h2>신청서</h2>
+    <label class="lbl" for="cn">이름</label>
+    <input id="cn" type="text" autocomplete="name" placeholder="홍길동">
+    <label class="lbl" for="cp">연락처</label>
+    <input id="cp" type="tel" inputmode="numeric" placeholder="010-0000-0000">
+    <label class="lbl">사시는 지역</label>
+    <div class="choices two">
+      ${['대구', '경북', '경남', '부산', '기타'].map(r => `<label class="choice"><input type="radio" name="creg" value="${r}"><span>${r}</span></label>`).join('')}
+    </div>
+    <label class="lbl">통화하기 편한 시간</label>
+    <div class="choices two">
+      ${['오전', '오후', '저녁', '아무 때나'].map(r => `<label class="choice"><input type="radio" name="ctime" value="${r}"><span>${r}</span></label>`).join('')}
+    </div>
+    <label class="lbl">산소치료 처방전이 있으세요?</label>
+    <div class="choices two">
+      ${['있어요', '없어요', '잘 모르겠어요'].map(r => `<label class="choice"><input type="radio" name="crx" value="${r}"><span>${r}</span></label>`).join('')}
+    </div>
+    <div class="card" style="margin-top:20px">
+      <label class="choice"><input type="checkbox" id="cagree"><span>상담을 위한 개인정보(이름, 연락처, 지역) 수집·이용에 동의해요</span></label>
+      <p class="small muted" style="margin-top:8px">상담 목적에만 쓰고, 상담이 끝나면 정해진 기간 뒤 지워요. 병명 같은 건강 정보는 여기에 적지 않아도 돼요.</p>
+    </div>
+    <button class="btn" onclick="submitConsult()">상담 신청하기</button>`;
+}
+function submitConsult() {
+  const v = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || '';
+  const name = document.getElementById('cn').value.trim(), phone = digits(document.getElementById('cp').value);
+  if (!name) return toast('이름을 입력해 주세요');
+  if (phone.length < 10) return toast('연락처를 확인해 주세요');
+  if (!v('creg')) return toast('지역을 골라 주세요');
+  if (!v('ctime')) return toast('통화 시간을 골라 주세요');
+  if (!v('crx')) return toast('처방전 여부를 골라 주세요');
+  if (!document.getElementById('cagree').checked) return toast('개인정보 동의가 필요해요');
+  db.consults.unshift({ id: uid(), name, phone, region: v('creg'), callTime: v('ctime'), hasRx: v('crx'), status: '대기', createdAt: new Date().toISOString() });
+  Biz.sendSMS('관리자', `[신규상담] ${name} / ${v('creg')} / ${v('ctime')} 통화 희망`, '관리자알림');
+  saveDB(); consultDone = true; render(); window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   4-6. 마이페이지
+   ========================================================= */
+const MP = { pid: null, gEdit: false };
+function pageMyPage() {
+  const pts = Session.patients();
+  if (!pts.length) return needLogin('#/mypage');
+  if (!MP.pid || !pts.find(c => c.id === MP.pid)) MP.pid = pts[0].id;
+  const c = Biz.customer(MP.pid);
+  const due = Biz.nextDue(c), r = Biz.activeReservation(c.id);
+  const rxLeft = c.rxExpiry ? D.diff(D.today(), c.rxExpiry) : null;
+  const myRes = db.reservations.filter(x => x.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date));
+  const isSelf = Session.phone() === c.phone;
+
+  return `
+    <h1>내 정보</h1>
+    ${pts.length > 1 ? `<div class="tabs">${pts.map(p => `<button class="${p.id === c.id ? 'on' : ''}" onclick="MP.pid='${p.id}';MP.gEdit=false;render()">${esc(p.name)} 님</button>`).join('')}</div>` : ''}
+
+    <div class="card blue">
+      <p>다음 점검</p>
+      ${r ? `<p class="big-date">${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}</p><span class="badge green">예약됨</span>`
+          : `<p class="big-date">${D.fmt(due)} 예정</p><span class="badge ${D.diff(D.today(), due) < 0 ? 'red' : 'amber'}">${ddayText(due)} · 아직 예약 전</span>
+             <button class="btn" onclick="startReserve('${c.id}')">지금 예약하기</button>`}
+    </div>
+
+    ${rxLeft !== null && rxLeft <= 30 ? `<div class="card ${rxLeft < 0 ? 'red' : 'amber'}">
+      <p><strong>처방전 ${rxLeft < 0 ? '기간이 지났어요' : `만료가 ${rxLeft}일 남았어요`}</strong></p>
+      <p class="small">병원에서 처방전을 새로 받아 주세요. 궁금하면 전화 주세요.</p></div>` : ''}
+
+    <h2>내 기기</h2>
+    <div class="card"><dl class="kv">
+      <dt>모델</dt><dd>${esc(c.model || '-')}</dd>
+      <dt>일련번호</dt><dd>${esc(c.serial || '-')}</dd>
+      <dt>설치일</dt><dd>${D.fmtFull(c.installDate)}</dd>
+      <dt>처방전 만료</dt><dd>${D.fmtFull(c.rxExpiry)}</dd>
+      <dt>주소</dt><dd>${esc(c.address)}</dd>
+    </dl></div>
+
+    <h2>예약 내역</h2>
+    <div class="card">${myRes.length ? `<ul class="list">${myRes.map(x => `<li>
+      <span>${D.fmt(x.date)} ${SLOT_LABEL[x.slot]}</span>
+      <span class="badge ${x.status === '예약' ? 'blue' : x.status === '완료' ? 'green' : ''}">${x.status}</span></li>`).join('')}</ul>`
+      : '<p class="muted">예약 내역이 없어요.</p>'}</div>
+
+    <h2>지난 점검 이력</h2>
+    <div class="card">${(c.history || []).length ? `<ul class="list">${[...c.history].sort().reverse().map(h => `<li><span>${D.fmtFull(h)}</span><span class="badge green">점검 완료</span></li>`).join('')}</ul>`
+      : '<p class="muted">점검 이력이 없어요.</p>'}</div>
+
+    <h2>보호자 연결</h2>
+    <div class="card">
+      ${c.guardianPhone ? `<dl class="kv"><dt>보호자</dt><dd>${esc(c.guardianName || '-')}</dd><dt>연락처</dt><dd>${esc(fmtPhone(c.guardianPhone))}</dd></dl>`
+        : '<p class="muted">연결된 보호자가 없어요.</p>'}
+      ${isSelf ? (MP.gEdit ? `
+        <label class="lbl" for="gn">보호자 이름</label><input id="gn" type="text" value="${esc(c.guardianName)}">
+        <label class="lbl" for="gp">보호자 휴대폰</label><input id="gp" type="tel" inputmode="numeric" value="${esc(fmtPhone(c.guardianPhone))}">
+        <p class="small muted">보호자도 이 번호로 로그인해서 대신 예약할 수 있어요.</p>
+        <div class="btn-row"><button class="btn" onclick="saveGuardian()">저장</button><button class="btn gray" onclick="MP.gEdit=false;render()">취소</button></div>
+        ${c.guardianPhone ? `<button class="btn line" onclick="removeGuardian()">보호자 연결 끊기</button>` : ''}`
+        : `<button class="btn line" onclick="MP.gEdit=true;render()">${c.guardianPhone ? '보호자 바꾸기' : '보호자 등록하기'}</button>`)
+        : `<p class="small muted">보호자 변경은 환자 본인 번호로 로그인하거나 전화로 요청해 주세요.</p>`}
+    </div>
+
+    <button class="btn gray" onclick="logout()">로그아웃</button>`;
+}
+function saveGuardian() {
+  const c = Biz.customer(MP.pid);
+  const name = document.getElementById('gn').value.trim(), phone = digits(document.getElementById('gp').value);
+  if (phone && phone.length < 10) return toast('휴대폰 번호를 확인해 주세요');
+  if (phone === c.phone) return toast('본인 번호와 다른 번호를 넣어 주세요');
+  c.guardianName = name; c.guardianPhone = phone;
+  if (phone) Biz.sendSMS(phone, `[${APP.name}] ${c.name}님의 보호자로 등록되었습니다. 이 번호로 로그인해 점검 예약을 도와주실 수 있습니다.`, '보호자등록');
+  saveDB(); MP.gEdit = false; toast('저장했어요'); render();
+}
+function removeGuardian() {
+  if (!confirm('보호자 연결을 끊을까요?')) return;
+  const c = Biz.customer(MP.pid); c.guardianName = ''; c.guardianPhone = '';
+  saveDB(); MP.gEdit = false; toast('연결을 끊었어요'); render();
+}
+
+/* =========================================================
+   4-7. 고객센터
+   ========================================================= */
+function pageSupport() {
+  const rd = db.settings.regionDays;
+  const faqs = [
+    ['점검은 얼마나 자주 하나요?', `${db.settings.cycleMonths}~4개월마다 한 번 집으로 방문해 점검해요. 예정일 2주 전쯤 문자로 알려드려요.`],
+    ['방문 시간은 언제 알 수 있나요?', '예약할 때는 오전/오후만 고르시고, 정확한 시간은 방문 전날 문자로 알려드려요.'],
+    ['예약을 바꾸고 싶어요.', '방문 전날 이전까지는 이 사이트의 "점검 예약"에서 바꾸거나 취소할 수 있어요. 방문 전날부터는 전화로 연락 주세요.'],
+    ['기계에서 알람이 울려요.', '산소가 나오지 않거나 숨이 차면 바로 전화 주세요(24시간). 숨이 많이 차면 119에 먼저 연락하세요. 급하지 않은 증상은 "고장 신고"로 남겨 주셔도 돼요.'],
+    ['보호자가 대신 예약할 수 있나요?', '네. 보호자 번호가 등록되어 있으면 보호자 번호로 로그인해서 예약할 수 있어요. 보호자 한 분이 여러 환자를 함께 관리할 수도 있어요.'],
+    ['로그인이 안 돼요.', '렌탈 계약 때 알려주신 번호로만 로그인할 수 있어요. 번호가 바뀌었으면 전화로 알려주세요.'],
+    ['처방전 기간이 끝나면 어떻게 하나요?', '병원에서 처방전을 새로 받아야 계속 지원을 받을 수 있어요. 만료가 다가오면 문자로 알려드려요.'],
+  ];
+  return `
+    <h1>고객센터</h1>
+    <div class="card blue" style="text-align:center">
+      <p>대표 전화 (24시간)</p>
+      <p class="big-date" style="font-size:2rem">${APP.phone}</p>
+      ${callBtn('전화하기', '')}
+    </div>
+    <h2>자주 묻는 질문</h2>
+    ${faqs.map(([q, a]) => `<details class="faq"><summary>${q}</summary><div>${a}</div></details>`).join('')}
+    <h2>서비스 지역과 방문 요일</h2>
+    <div class="card"><ul class="list">
+      ${REGIONS.map(r => `<li><span>${r}</span><strong>${rd[r] !== undefined && rd[r] !== '' ? `매주 ${DAY_NAMES[rd[r]]}요일` : '전화 문의'}</strong></li>`).join('')}
+    </ul>
+    <p class="small muted" style="margin-top:8px">경북 북부: 안동·영주·문경·상주·예천·봉화·영양·청송·의성·울진 등<br>경북 남부: 포항·경주·구미·경산·영천·김천·칠곡 등</p></div>`;
+}
+
+/* =========================================================
+   라우터
+   ========================================================= */
+const ROUTES = {
+  '': pageHome, 'login': pageLogin, 'patients': pagePatients, 'reserve': pageReserve, 'fault': pageFault,
+  'consult': pageConsult, 'mypage': pageMyPage, 'support': pageSupport,
+  'admin': () => window.pageAdmin(),
+};
+let lastRoute = null;
+function render() {
+  const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
+  const route = path.split('/')[0];
+  const params = new URLSearchParams(qs || '');
+  const fn = ROUTES[route] || pageHome;
+  const isAdmin = route === 'admin';
+  document.body.classList.toggle('admin', isAdmin);
+  $app.classList.toggle('wide', isAdmin);
+  document.getElementById('brand').textContent = isAdmin ? `${APP.name} 관리자` : APP.name;
+  document.getElementById('brand').href = isAdmin ? '#/admin' : '#/';
+  document.querySelectorAll('.bottomnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
+  $app.innerHTML = fn(params);
+  if (route !== lastRoute) { window.scrollTo(0, 0); lastRoute = route; }
+}
+window.addEventListener('hashchange', () => {
+  // 다른 화면으로 나가면 진행 중이던 단계 초기화
+  const route = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
+  if (route !== 'reserve') resetRS();
+  if (route !== 'fault') FS.done = false;
+  if (route !== 'consult') consultDone = false;
+  if (route !== 'login') { LS.step = 'phone'; }
+  render();
+});
+document.getElementById('sos').href = `tel:${APP.phoneTel}`;
+document.title = `${APP.name} - 산소발생기 렌탈 고객센터`;
+document.addEventListener('DOMContentLoaded', render);
