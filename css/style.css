@@ -45,12 +45,15 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
 /* ---------- 상단 바 (흰색, 반투명) ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 50;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: rgba(255, 255, 255, .94); color: var(--ink);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
-  padding: 8px 16px; min-height: 74px;
 }
+.topbar-in {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 1120px; margin: 0 auto; padding: 8px 16px; min-height: 74px;
+}
+.topnav { display: none; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; color: var(--blue-d); text-decoration: none; line-height: 1.2; letter-spacing: -0.03em; }
 .brand .logo { width: 30px; height: 30px; flex-shrink: 0; }
 .sos {
@@ -300,3 +303,83 @@ body.admin .sos { display: none; }
 .inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .setting-grid { display: grid; grid-template-columns: 8em 1fr; gap: 10px; align-items: center; max-width: 480px; }
 .setting-grid input, .setting-grid select { min-height: 46px; font-size: 1rem; padding: 6px 10px; }
+
+/* ---------- 홈: 버튼 묶음 · 서비스 안내 ---------- */
+.home-actions { margin-top: 4px; }
+.info-row { display: grid; gap: 10px; margin: 22px 0 0; }
+.info-item {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px;
+}
+.info-item strong { display: block; color: var(--blue-d); font-size: 1rem; }
+.info-item p { margin: 0; color: var(--sub); font-size: .95rem; }
+.info-ico {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; background: var(--blue-l); color: var(--blue);
+}
+
+/* =========================================================
+   반응형: 태블릿 (760px 이상)
+   ========================================================= */
+@media (min-width: 760px) {
+  .page { max-width: 720px; padding: 28px 24px 40px; }
+  .big-menu { grid-template-columns: repeat(3, 1fr); }
+  .big-btn { flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px 22px; min-height: 200px; position: relative; }
+  .big-btn .go { position: absolute; right: 18px; top: 26px; }
+  .info-row { grid-template-columns: repeat(3, 1fr); }
+  .info-item { flex-direction: column; align-items: flex-start; }
+  .home-actions { display: flex; gap: 10px; }
+  .home-actions .btn { flex: 1; }
+}
+
+/* =========================================================
+   반응형: PC (1000px 이상) — 상단 메뉴, 하단 메뉴 숨김
+   ========================================================= */
+@media (min-width: 1000px) {
+  body { padding-bottom: 0; }
+  .bottomnav { display: none; }
+  .topbar-in { padding: 10px 32px; min-height: 80px; gap: 24px; }
+  .brand { font-size: 1.25rem; }
+  .topnav { display: flex; gap: 4px; flex: 1; justify-content: center; }
+  .topnav a {
+    padding: 10px 18px; border-radius: 12px; text-decoration: none;
+    color: var(--ink); font-weight: 700; font-size: 1.02rem;
+  }
+  .topnav a:hover { background: var(--blue-l); color: var(--blue); }
+  .topnav a.on { color: var(--blue); background: var(--blue-l); }
+  .sos { min-height: 54px; }
+
+  /* 일반 화면: 읽기 좋은 폭 */
+  .page { max-width: 760px; padding: 40px 32px 60px; }
+  h1 { font-size: 1.8rem; }
+
+  /* 홈: 넓게 */
+  .page.is-home { max-width: 1120px; padding-top: 28px; }
+  .hero { height: 400px; border-radius: 32px; background-position: center 55%; }
+  .hero-text { padding: 70px 64px 0; }
+  .eyebrow { font-size: .95rem; padding: 6px 16px; }
+  .hero-title { font-size: 3.1rem; }
+  .hero-sub { font-size: 1.15rem; }
+  .home-q { font-size: 1.6rem; margin-top: 2.2rem; }
+  .big-btn { min-height: 220px; padding: 28px; }
+  .big-btn .ico { width: 68px; height: 68px; }
+  .big-btn strong { font-size: 1.5rem; }
+  .big-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(17, 30, 59, .08); }
+  .big-btn { transition: transform .15s, box-shadow .15s, border-color .15s; }
+  .home-actions { max-width: 760px; margin: 8px auto 0; }
+  .card.greet { display: flex; flex-wrap: wrap; gap: 8px 40px; align-items: baseline; }
+  .card.greet > p:first-child { flex-basis: 100%; }
+  .info-row { margin-top: 36px; }
+  .info-item { flex-direction: row; align-items: center; }
+  footer.foot { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+
+  /* 토스트 위치 (하단 메뉴 없음) */
+  .toast { bottom: 40px; }
+}
+
+/* 관리자 화면에서는 고객 메뉴 숨김 */
+body.admin .topnav { display: none; }
+body.admin .topbar-in { max-width: 1180px; }
+@media (min-width: 1000px) {
+  .page.wide { max-width: 1180px; }
+}

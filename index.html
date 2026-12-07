@@ -11,14 +11,24 @@
 <body>
   <!-- 모든 화면 상단에 고정되는 긴급 전화 -->
   <header class="topbar" id="topbar">
+   <div class="topbar-in">
     <a href="#/" class="brand" id="brand">
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1b2d55"/><circle cx="13" cy="18.5" r="6.5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="22" cy="10.5" r="3.6" fill="none" stroke="#9cc6ef" stroke-width="2"/></svg>
       <span id="brandText">산소케어</span>
     </a>
+    <!-- PC 화면용 상단 메뉴 (휴대폰에서는 숨김) -->
+    <nav class="topnav" aria-label="주 메뉴">
+      <a href="#/reserve" data-nav="reserve">점검 예약</a>
+      <a href="#/fault" data-nav="fault">고장 신고</a>
+      <a href="#/consult" data-nav="consult">신규 상담</a>
+      <a href="#/mypage" data-nav="mypage">내 정보</a>
+      <a href="#/support" data-nav="support">고객센터</a>
+    </nav>
     <a class="sos" id="sos" href="tel:15880000">
       <span class="sos-main"><svg class="i" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>긴급 전화</span>
       <span class="sos-sub">24시간 연결됩니다</span>
     </a>
+   </div>
   </header>
 
   <main id="app" class="page" tabindex="-1"></main>

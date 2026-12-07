@@ -14,6 +14,8 @@ const ICON = {
   alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
   send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
   chev: '<path d="M9 18l6-6-6-6"/>',
+  pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
 };
 const ic = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
@@ -109,14 +111,19 @@ function pageHome() {
         <span class="go">${ic('chev')}</span>
       </a>
     </div>
+    <div class="home-actions">
     ${pts.length
       ? `<a class="btn line" href="#/mypage">내 기기·예약 내역 보기</a>
          <button class="btn gray" onclick="logout()">로그아웃</button>`
       : `<a class="btn line" href="#/login">이미 사용 중이세요? 로그인</a>`}
+    </div>
+    <div class="info-row">
+      <div class="info-item"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></div>
+      <div class="info-item"><span class="info-ico">${ic('pin')}</span><div><strong>서비스 지역</strong><p>대구 · 경북 · 경남 · 부산</p></div></div>
+      <div class="info-item"><span class="info-ico">${ic('clock')}</span><div><strong>정기 방문 점검</strong><p>${db.settings.cycleMonths}~4개월마다 댁으로 방문</p></div></div>
+    </div>
     <footer class="foot">
-      ${esc(APP.name)} · 대표 전화 ${APP.phone} (24시간)<br>
-      서비스 지역: 대구 · 경북 · 경남 · 부산<br>
-      <a href="#/admin">관리자</a>
+      ${esc(APP.name)} · 대표 전화 ${APP.phone} (24시간) · <a href="#/admin">관리자</a>
     </footer>
     </div>`;
 }
@@ -655,7 +662,7 @@ function render() {
   document.getElementById('brandText').textContent = isAdmin ? `${APP.name} 관리자` : APP.name;
   $app.classList.toggle('is-home', route === '');
   document.getElementById('brand').href = isAdmin ? '#/admin' : '#/';
-  document.querySelectorAll('.bottomnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
+  document.querySelectorAll('.bottomnav a, .topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
   $app.innerHTML = fn(params);
   if (route !== lastRoute) { window.scrollTo(0, 0); lastRoute = route; }
 }
