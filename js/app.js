@@ -4,6 +4,19 @@
 
 const $app = document.getElementById('app');
 
+/* ---------- 선 아이콘 ---------- */
+const ICON = {
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+  send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  chev: '<path d="M9 18l6-6-6-6"/>',
+};
+const ic = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+
 /* ---------- 로그인 상태 ---------- */
 const Session = {
   get() { try { return JSON.parse(sessionStorage.getItem('o2care_session')); } catch (e) { return null; } },
@@ -26,7 +39,7 @@ function toast(msg) {
 }
 function go(hash) { location.hash = hash; }
 function callBtn(label, cls) {
-  return `<a class="btn ${cls || 'red'}" href="tel:${APP.phoneTel}">📞 ${label || '전화하기'} ${APP.phone}</a>`;
+  return `<a class="btn ${cls || 'red'}" href="tel:${APP.phoneTel}">${ic('phone')} ${label || '전화하기'} ${APP.phone}</a>`;
 }
 function needLogin(next) {
   return `
@@ -73,16 +86,19 @@ function pageHome() {
     <h1 style="margin-top:${pts.length ? '1rem' : '.4rem'}">무엇을 도와드릴까요?</h1>
     <div class="big-menu">
       <a class="big-btn primary" href="#/reserve">
-        <span class="ico">🗓️</span>
-        <span><strong>점검 예약</strong><span class="desc">정기 점검 날짜를 정해요</span></span>
+        <span class="ico">${ic('calendar')}</span>
+        <span class="txt"><strong>점검 예약</strong><span class="desc">정기 점검 날짜를 정해요</span></span>
+        <span class="go">${ic('chev')}</span>
       </a>
       <a class="big-btn danger" href="#/fault">
-        <span class="ico">🔧</span>
-        <span><strong>고장 신고</strong><span class="desc">기계가 이상할 때 알려주세요</span></span>
+        <span class="ico">${ic('wrench')}</span>
+        <span class="txt"><strong>고장 신고</strong><span class="desc">기계가 이상할 때 알려주세요</span></span>
+        <span class="go">${ic('chev')}</span>
       </a>
       <a class="big-btn" href="#/consult">
-        <span class="ico">📝</span>
-        <span><strong>신규 상담</strong><span class="desc">산소발생기를 처음 빌리려면</span></span>
+        <span class="ico">${ic('doc')}</span>
+        <span class="txt"><strong>신규 상담</strong><span class="desc">산소발생기를 처음 빌리려면</span></span>
+        <span class="go">${ic('chev')}</span>
       </a>
     </div>
     ${pts.length
@@ -206,14 +222,14 @@ function pageReserve() {
   if (RS.mode === 'done') {
     const r = db.reservations.find(x => x.id === RS.doneId);
     return `
-      <div class="card green" style="text-align:center">
-        <div style="font-size:3rem">✅</div>
+      <div class="card blue" style="text-align:center">
+        <div class="done-ico">${ic('check')}</div>
         <h1 style="margin:.2rem 0">예약이 완료됐어요</h1>
         <p class="big-date">${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}</p>
         <p>${esc(c.name)} 님 댁으로 방문해요.</p>
       </div>
-      <div class="card"><p>📩 예약 내용을 문자로 보내드렸어요.</p>
-        <p>📞 정확한 방문 시간은 <strong>방문 전날</strong> 문자로 알려드려요.</p></div>
+      <div class="card"><p>예약 내용을 문자로 보내드렸어요.</p>
+        <p>정확한 방문 시간은 <strong>방문 전날</strong> 문자로 알려드려요.</p></div>
       <a class="btn" href="#/" onclick="resetRS()">처음 화면으로</a>`;
   }
 
@@ -252,7 +268,7 @@ function pageReserve() {
     return head + stepsBar(1 + off, total) + `
       <h2>날짜를 골라 주세요</h2>
       <div class="card blue"><p><strong>${esc(c.region)}</strong> 지역은 매주 <strong>${DAY_NAMES[day]}요일</strong>에 방문해요.</p>
-        <p class="small">파란 테두리 날짜만 고를 수 있어요.</p></div>
+        <p class="small">테두리가 있는 날짜만 고를 수 있어요.</p></div>
       ${calendarHTML(c)}
       <button class="btn gray" onclick="${RS.mode === 'edit' ? "RS.mode=null;RS.editId=null;render()" : "go('#/')"}">뒤로</button>`;
   }
@@ -324,9 +340,9 @@ function calendarHTML(c) {
     </div>
     <div class="cal">${cells}</div>
     <div class="legend">
-      <span><b style="border:2px solid var(--blue);background:#fff"></b>예약 가능</span>
-      <span><b style="background:#eef1f3"></b>마감</span>
-      <span><b style="background:#fff;box-shadow:inset 0 -5px 0 #f2b84b;border:1px solid #ddd"></b>점검 예정일</span>
+      <span><b style="border:2px solid var(--blue);background:var(--blue-l)"></b>예약 가능</span>
+      <span><b style="background:#f0f2f5;border:1px solid #dfe3ea"></b>마감</span>
+      <span><b style="background:#fff;box-shadow:inset 0 -4px 0 #d9a440;border:1px solid #dfe3ea"></b>점검 예정일</span>
     </div>`;
 }
 
@@ -368,15 +384,15 @@ function pageFault() {
   const top = `
     <h1>고장 신고</h1>
     <div class="card red">
-      <p style="font-size:1.2rem"><strong>⚠️ 숨이 많이 차면 즉시 119에 연락하세요.</strong></p>
-      <a class="btn red" href="tel:119">🚑 119 전화하기</a>
+      <p style="font-size:1.2rem"><strong style="color:var(--red-d)">${ic('alert')} 숨이 많이 차면 즉시 119에 연락하세요.</strong></p>
+      <a class="btn red" href="tel:119">${ic('phone')} 119 전화하기</a>
       <p style="margin-top:12px">산소가 나오지 않는 등 <strong>급한 고장</strong>은 바로 전화 주세요. 24시간 연결됩니다.</p>
       ${callBtn('긴급 전화', '')}
     </div>`;
   if (FS.done) {
     return top.replace('<h1>고장 신고</h1>', '') + `
-      <div class="card green" style="text-align:center">
-        <div style="font-size:3rem">📨</div>
+      <div class="card blue" style="text-align:center">
+        <div class="done-ico">${ic('send')}</div>
         <h1 style="margin:.2rem 0">접수되었어요</h1>
         <p>담당자가 확인하고 연락드릴게요.</p>
       </div>
@@ -440,8 +456,8 @@ let consultDone = false;
 function pageConsult() {
   if (consultDone) {
     return `
-      <div class="card green" style="text-align:center">
-        <div style="font-size:3rem">☎️</div>
+      <div class="card blue" style="text-align:center">
+        <div class="done-ico">${ic('phone')}</div>
         <h1 style="margin:.2rem 0">상담 신청이 접수됐어요</h1>
         <p>말씀하신 시간에 전화드릴게요.</p>
       </div>
