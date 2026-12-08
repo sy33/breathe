@@ -8,6 +8,7 @@ const $app = document.getElementById('app');
 const ICON = {
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2"/>',
+  box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
@@ -84,28 +85,43 @@ function pageHome() {
   }
 
   return `
-    <section class="hero" role="img" aria-label="맑은 하늘과 산소 방울 그림">
-      <div class="hero-text">
-        <span class="eyebrow">가정용 산소발생기 렌탈</span>
-        <p class="hero-title">맑은 숨,<br>편안한 하루</p>
-        <p class="hero-sub">정기 점검부터 고장 접수까지<br>집에서 편하게 신청하세요</p>
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-text">
+          <span class="hero-badge">대구 · 경북 · 경남 · 부산 방문 서비스</span>
+          <h1 class="hero-title">숨 쉬는 매일을<br>가까이에서 지켜드립니다</h1>
+          <p class="hero-sub">가정용 산소발생기 정기 점검 예약과 렌탈 상담을<br class="br-wide"> 온라인으로 간편하게 신청하세요.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#/reserve">점검 예약하기</a>
+            <a class="btn line" href="#/products">제품 소개</a>
+          </div>
+        </div>
+        <svg class="hero-art" viewBox="0 0 380 320" aria-hidden="true">
+          <circle class="art-sky" cx="200" cy="160" r="150"/>
+          <circle class="art-white" cx="200" cy="160" r="104"/>
+          <path class="art-wave-blue" d="M110 138c22-22 44 22 66 0s44-22 66 0s44 22 66 0" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <path class="art-wave-navy" d="M110 182c22-22 44 22 66 0s44-22 66 0s44 22 66 0" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <circle class="art-ring" cx="62" cy="70" r="18" stroke-width="4"/>
+          <circle class="art-ring" cx="330" cy="262" r="12" stroke-width="4"/>
+          <circle class="art-dot" cx="344" cy="58" r="8"/>
+        </svg>
       </div>
     </section>
     <div class="home-body">
     ${greet}
-    <h1 class="home-q">무엇을 도와드릴까요?</h1>
+    <h2 class="home-q">무엇을 도와드릴까요?</h2>
     <div class="big-menu">
       <a class="big-btn primary" href="#/reserve">
         <span class="ico">${ic('calendar')}</span>
         <span class="txt"><strong>점검 예약</strong><span class="desc">정기 점검 날짜를 정해요</span></span>
         <span class="go">${ic('chev')}</span>
       </a>
-      <a class="big-btn danger" href="#/fault">
-        <span class="ico">${ic('wrench')}</span>
-        <span class="txt"><strong>고장 신고</strong><span class="desc">기계가 이상할 때 알려주세요</span></span>
+      <a class="big-btn" href="#/products">
+        <span class="ico">${ic('box')}</span>
+        <span class="txt"><strong>제품 소개</strong><span class="desc">렌탈하는 산소발생기를 살펴봐요</span></span>
         <span class="go">${ic('chev')}</span>
       </a>
-      <a class="big-btn" href="#/consult">
+      <a class="big-btn primary" href="#/consult">
         <span class="ico">${ic('doc')}</span>
         <span class="txt"><strong>신규 상담</strong><span class="desc">산소발생기를 처음 빌리려면</span></span>
         <span class="go">${ic('chev')}</span>
@@ -356,9 +372,9 @@ function calendarHTML(c) {
     </div>
     <div class="cal">${cells}</div>
     <div class="legend">
-      <span><b style="border:2px solid var(--blue);background:var(--blue-l)"></b>예약 가능</span>
-      <span><b style="background:#f0f2f5;border:1px solid #dfe3ea"></b>마감</span>
-      <span><b style="background:#fff;box-shadow:inset 0 -4px 0 #d9a440;border:1px solid #dfe3ea"></b>점검 예정일</span>
+      <span><b class="lg-open"></b>예약 가능</span>
+      <span><b class="lg-full"></b>마감</span>
+      <span><b class="lg-due"></b>점검 예정일</span>
     </div>`;
 }
 
@@ -392,76 +408,118 @@ function cancelReservation(id) {
 }
 
 /* =========================================================
-   4-4. 고장 신고
+   4-4. 제품 소개
+   · 사진은 images 폴더 파일 사용
+   · 사양(spec)은 제조사 자료에서 확인된 값만 적고,
+     확인 전인 제품은 spec 을 비워 두면 "상담 때 안내" 문구가 나옵니다.
    ========================================================= */
-const FS = { pid: null, photo: null, done: false };
+// detail: '이미지 경로' 를 넣으면 상세 페이지 아래에 '제조사 상세 설명' 이미지가 나옵니다 (지금은 없음).
+const PRODUCTS = [
+  {
+    id: 'krober',
+    name: '크로버 02-4.0 Premium',
+    maker: '독일 Kröber 의료용 산소발생기',
+    img: 'images/img02.jpg', fit: 'contain',
+    alt: '크로버 02-4.0 Premium 산소발생기 사진',
+    points: ['31dB 조용한 소음', '디지털 표시창', '바퀴 달린 이동형'],
+    spec: [
+      ['산소 유량', '1~5 L/분'],
+      ['소음', '31dB(A)'],
+      ['소비 전력', '280W'],
+      ['무게', '16kg'],
+      ['크기', '520 × 210 × 540mm'],
+      ['전원', '220V, 60Hz'],
+    ],
+  },
+  {
+    id: 'philips',
+    name: '필립스 가정용 산소발생기',
+    maker: 'Philips',
+    img: 'images/img01.jpg', fit: 'photo',
+    alt: '필립스 가정용 산소발생기 사진',
+    points: ['손잡이 일체형', '디지털 표시창', '바퀴 달린 이동형'],
+    spec: null,
+  },
+  {
+    id: 'compact',
+    name: '가정용 산소발생기 (소형)',
+    maker: '',
+    img: 'images/img03.png', fit: 'contain',
+    alt: '소형 가정용 산소발생기 사진',
+    points: ['조작부 일체형', '바퀴 달린 이동형'],
+    spec: null,
+  },
+];
 
-function pageFault() {
-  const top = `
-    <h1>고장 신고</h1>
-    <div class="card urgent">
-      <p class="urgent-title">${ic('alert')} 급한 고장은 바로 전화 주세요</p>
-      <p>산소가 나오지 않거나 숨쉬기가 힘드시면 기다리지 말고 지금 전화 주세요. <strong>24시간 연결됩니다.</strong></p>
-      ${callBtn('긴급 전화')}
-    </div>`;
-  if (FS.done) {
-    return top.replace('<h1>고장 신고</h1>', '') + `
-      <div class="card blue" style="text-align:center">
-        <div class="done-ico">${ic('send')}</div>
-        <h1 style="margin:.2rem 0">접수되었어요</h1>
-        <p>담당자가 확인하고 연락드릴게요.</p>
-      </div>
-      <a class="btn" href="#/" onclick="FS.done=false">처음 화면으로</a>`;
-  }
-  const pts = Session.patients();
-  if (!pts.length) {
-    return top + `
-      <h2>급하지 않은 이상 증상은 온라인으로</h2>
-      <p class="muted">로그인하면 증상을 남길 수 있어요.</p>
-      <a class="btn line" href="#/login?next=${encodeURIComponent('#/fault')}">로그인하고 접수하기</a>`;
-  }
-  if (!FS.pid || !pts.find(c => c.id === FS.pid)) FS.pid = pts[0].id;
-  return top + `
-    <h2>급하지 않은 이상 증상 접수</h2>
-    ${pts.length > 1 ? `<label class="lbl">어느 분의 기기인가요?</label>
-      <div class="choices">${pts.map(c => `<label class="choice"><input type="radio" name="fpid" value="${c.id}" ${c.id === FS.pid ? 'checked' : ''} onchange="FS.pid=this.value"><span>${esc(c.name)} 님</span></label>`).join('')}</div>` : ''}
-    <label class="lbl">어떤 증상인가요? (여러 개 선택 가능)</label>
-    <div class="choices">
-      ${SYMPTOMS.map(s => `<label class="choice"><input type="checkbox" name="sym" value="${s}"><span>${s}</span></label>`).join('')}
+const productSpec = p => p.spec
+  ? `<dl class="kv product-spec">${p.spec.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
+  : `<p class="product-nospec">자세한 사양은 상담 때 안내해 드려요.</p>`;
+const productPoints = p => `<ul class="product-points">${p.points.map(t => `<li>${ic('check')}${esc(t)}</li>`).join('')}</ul>`;
+
+// #/products → 목록, #/products/<id> → 상세
+function pageProducts(params) {
+  const p = PRODUCTS.find(x => x.id === params.get('id'));
+  return p ? productDetail(p) : productList();
+}
+
+function productList() {
+  return `
+    <h1>제품 소개</h1>
+    <p class="muted">숨케어에서 렌탈하는 가정용 산소발생기예요. 제품을 누르면 자세한 설명을 볼 수 있어요.</p>
+
+    <div class="product-grid">
+      ${PRODUCTS.map(p => `
+      <a class="product" href="#/products/${p.id}">
+        <div class="product-img fit-${p.fit}"><img src="${p.img}" alt="${esc(p.alt)}" loading="lazy"></div>
+        <div class="product-body">
+          ${p.maker ? `<span class="badge blue">${esc(p.maker)}</span>` : ''}
+          <h2 class="product-name">${esc(p.name)}</h2>
+          ${productPoints(p)}
+          <span class="product-more">자세히 보기 ${ic('chev')}</span>
+        </div>
+      </a>`).join('')}
     </div>
-    <label class="lbl" for="fmemo">자세한 내용 (선택)</label>
-    <textarea id="fmemo" placeholder="예) 밤에 삐- 소리가 2번 났어요"></textarea>
-    <label class="lbl" for="fphoto">사진 첨부 (선택)</label>
-    <input id="fphoto" type="file" accept="image/*" onchange="faultPhoto(this)" style="font-size:1rem">
-    ${FS.photo ? `<img class="photo-preview" src="${FS.photo}" alt="첨부한 사진">` : ''}
-    <button class="btn" onclick="submitFault()">접수하기</button>`;
+
+    <h2>렌탈하면 함께 받는 서비스</h2>
+    <div class="info-row" style="margin-top:0">
+      <div class="info-item"><span class="info-ico">${ic('clock')}</span><div><strong>정기 방문 점검</strong><p>${db.settings.cycleMonths}~4개월마다 댁으로 방문</p></div></div>
+      <div class="info-item"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></div>
+      <div class="info-item"><span class="info-ico">${ic('pin')}</span><div><strong>서비스 지역</strong><p>대구 · 경북 · 경남 · 부산</p></div></div>
+    </div>
+
+    <div class="card blue" style="margin-top:28px">
+      <h3 style="margin-top:0">처음 렌탈하시나요?</h3>
+      <p>신청서를 남기시면 전화로 제품 선택부터 설치까지 안내해 드려요.</p>
+      <a class="btn" href="#/consult">신규 상담 신청하기</a>
+    </div>`;
 }
-function faultPhoto(input) {
-  const f = input.files[0]; if (!f) return;
-  const img = new Image(), rd = new FileReader();
-  rd.onload = () => { img.src = rd.result; };
-  img.onload = () => { // 저장 용량을 줄이려고 축소
-    const max = 900, s = Math.min(1, max / Math.max(img.width, img.height));
-    const cv = document.createElement('canvas'); cv.width = img.width * s; cv.height = img.height * s;
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    FS.photo = cv.toDataURL('image/jpeg', .7);
-    const memo = document.getElementById('fmemo').value;
-    const checked = [...document.querySelectorAll('input[name=sym]:checked')].map(x => x.value);
-    render();
-    document.getElementById('fmemo').value = memo;
-    document.querySelectorAll('input[name=sym]').forEach(x => { x.checked = checked.includes(x.value); });
-  };
-  rd.readAsDataURL(f);
-}
-function submitFault() {
-  const sym = [...document.querySelectorAll('input[name=sym]:checked')].map(x => x.value);
-  const memo = document.getElementById('fmemo').value.trim();
-  if (!sym.length) { toast('증상을 하나 이상 골라 주세요'); return; }
-  const c = Biz.customer(FS.pid);
-  db.faults.unshift({ id: uid(), customerId: c.id, symptoms: sym, memo, photo: FS.photo, status: '접수', reporter: Session.phone(), createdAt: new Date().toISOString() });
-  Biz.sendSMS('관리자', `[고장접수] ${c.name}(${c.region}) - ${sym.join(', ')}`, '관리자알림');
-  saveDB();
-  FS.photo = null; FS.done = true; render(); window.scrollTo(0, 0);
+
+function productDetail(p) {
+  return `
+    <a class="back-link" href="#/products"><span class="flip">${ic('chev')}</span>제품 목록으로</a>
+
+    <div class="pd">
+      <div class="pd-img product-img fit-${p.fit}"><img src="${p.img}" alt="${esc(p.alt)}"></div>
+      <div class="pd-info">
+        ${p.maker ? `<span class="badge blue">${esc(p.maker)}</span>` : ''}
+        <h1 class="pd-name">${esc(p.name)}</h1>
+        ${productPoints(p)}
+        <h2 class="pd-sub">제품 사양</h2>
+        ${productSpec(p)}
+        <div class="pd-actions">
+          <a class="btn" href="#/consult">이 제품 렌탈 상담하기</a>
+          ${callBtn('전화 문의', 'line')}
+        </div>
+      </div>
+    </div>
+
+    ${p.detail ? `
+    <section class="pd-detail">
+      <h2>제조사 상세 설명</h2>
+      <img src="${p.detail}" alt="${esc(p.name)} 제조사 상세 설명 이미지" loading="lazy">
+    </section>` : ''}
+
+    <a class="btn gray pd-bottom" href="#/products">다른 제품 보기</a>`;
 }
 
 /* =========================================================
@@ -621,7 +679,7 @@ function pageSupport() {
     ['점검은 얼마나 자주 하나요?', `${db.settings.cycleMonths}~4개월마다 한 번 집으로 방문해 점검해요. 예정일 2주 전쯤 문자로 알려드려요.`],
     ['방문 시간은 언제 알 수 있나요?', '예약할 때는 오전/오후만 고르시고, 정확한 시간은 방문 전날 문자로 알려드려요.'],
     ['예약을 바꾸고 싶어요.', '방문 전날 이전까지는 이 사이트의 "점검 예약"에서 바꾸거나 취소할 수 있어요. 방문 전날부터는 전화로 연락 주세요.'],
-    ['기계에서 알람이 울려요.', '산소가 나오지 않거나 숨이 차면 바로 전화 주세요(24시간). 급하지 않은 증상은 "고장 신고"로 남겨 주셔도 돼요.'],
+    ['기계에서 알람이 울려요.', '산소가 나오지 않거나 숨이 차면 바로 전화 주세요(24시간). 급하지 않은 증상도 같은 번호로 알려 주시면 확인해 드려요.'],
     ['보호자가 대신 예약할 수 있나요?', '네. 보호자 번호가 등록되어 있으면 보호자 번호로 로그인해서 예약할 수 있어요. 보호자 한 분이 여러 환자를 함께 관리할 수도 있어요.'],
     ['로그인이 안 돼요.', '렌탈 계약 때 알려주신 번호로만 로그인할 수 있어요. 번호가 바뀌었으면 전화로 알려주세요.'],
     ['처방전 기간이 끝나면 어떻게 하나요?', '병원에서 처방전을 새로 받아야 계속 지원을 받을 수 있어요. 만료가 다가오면 문자로 알려드려요.'],
@@ -631,7 +689,7 @@ function pageSupport() {
     <div class="card blue" style="text-align:center">
       <p>대표 전화 (24시간)</p>
       <p class="big-date" style="font-size:2rem">${APP.phone}</p>
-      ${callBtn('전화하기', '')}
+      ${callBtn('전화하기', 'teal')}
     </div>
     <h2>자주 묻는 질문</h2>
     ${faqs.map(([q, a]) => `<details class="faq"><summary>${q}</summary><div>${a}</div></details>`).join('')}
@@ -646,15 +704,16 @@ function pageSupport() {
    라우터
    ========================================================= */
 const ROUTES = {
-  '': pageHome, 'login': pageLogin, 'patients': pagePatients, 'reserve': pageReserve, 'fault': pageFault,
+  '': pageHome, 'login': pageLogin, 'patients': pagePatients, 'reserve': pageReserve, 'products': pageProducts,
   'consult': pageConsult, 'mypage': pageMyPage, 'support': pageSupport,
   'admin': () => window.pageAdmin(),
 };
 let lastRoute = null;
 function render() {
   const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
-  const route = path.split('/')[0];
+  const [route, sub] = path.split('/');
   const params = new URLSearchParams(qs || '');
+  if (sub) params.set('id', sub);
   const fn = ROUTES[route] || pageHome;
   const isAdmin = route === 'admin';
   document.body.classList.toggle('admin', isAdmin);
@@ -662,19 +721,31 @@ function render() {
   document.getElementById('brandText').textContent = isAdmin ? `${APP.name} 관리자` : APP.name;
   $app.classList.toggle('is-home', route === '');
   document.getElementById('brand').href = isAdmin ? '#/admin' : '#/';
-  document.querySelectorAll('.bottomnav a, .topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
+  document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
   $app.innerHTML = fn(params);
-  if (route !== lastRoute) { window.scrollTo(0, 0); lastRoute = route; }
+  if (path !== lastRoute) { window.scrollTo(0, 0); lastRoute = path; }
 }
 window.addEventListener('hashchange', () => {
   // 다른 화면으로 나가면 진행 중이던 단계 초기화
   const route = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
   if (route !== 'reserve') resetRS();
-  if (route !== 'fault') FS.done = false;
   if (route !== 'consult') consultDone = false;
   if (route !== 'login') { LS.step = 'phone'; }
   render();
 });
 document.getElementById('sos').href = `tel:${APP.phoneTel}`;
+
+/* ---------- 휴대폰 햄버거 메뉴 ---------- */
+function setMenu(open) {
+  const bar = document.getElementById('topbar'), btn = document.getElementById('menuBtn');
+  bar.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open);
+  btn.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+}
+document.getElementById('menuBtn').addEventListener('click', () =>
+  setMenu(!document.getElementById('topbar').classList.contains('open')));
+window.addEventListener('hashchange', () => setMenu(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+document.addEventListener('click', e => { if (!e.target.closest('#topbar')) setMenu(false); });
 document.title = `${APP.name} - 산소발생기 렌탈 고객센터`;
 document.addEventListener('DOMContentLoaded', render);

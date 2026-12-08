@@ -3,41 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>산소케어 - 산소발생기 렌탈 고객센터</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>숨케어 - 산소발생기 렌탈 고객센터</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- 모든 화면 상단에 고정되는 긴급 전화 -->
+  <!-- 상단 메뉴: 긴급 전화는 모든 화면에서 항상 보임 -->
   <header class="topbar" id="topbar">
    <div class="topbar-in">
     <a href="#/" class="brand" id="brand">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1b2d55"/><circle cx="13" cy="18.5" r="6.5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="22" cy="10.5" r="3.6" fill="none" stroke="#9cc6ef" stroke-width="2"/></svg>
-      <span id="brandText">산소케어</span>
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle class="logo-bg" cx="32" cy="32" r="32"/><rect class="logo-cross" x="27" y="14" width="10" height="36" rx="3"/><rect class="logo-cross" x="14" y="27" width="36" height="10" rx="3"/><circle class="logo-dot" cx="47" cy="17" r="5"/></svg>
+      <span id="brandText">숨케어</span>
     </a>
-    <!-- PC 화면용 상단 메뉴 (휴대폰에서는 숨김) -->
-    <nav class="topnav" aria-label="주 메뉴">
+    <nav class="topnav" id="topnav" aria-label="주 메뉴">
       <a href="#/reserve" data-nav="reserve">점검 예약</a>
-      <a href="#/fault" data-nav="fault">고장 신고</a>
+      <a href="#/products" data-nav="products">제품 소개</a>
       <a href="#/consult" data-nav="consult">신규 상담</a>
-      <a href="#/mypage" data-nav="mypage">내 정보</a>
       <a href="#/support" data-nav="support">고객센터</a>
+      <a href="#/mypage" data-nav="mypage">내 정보</a>
     </nav>
-    <a class="sos" id="sos" href="tel:15880000">
-      <span class="sos-main"><svg class="i" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>긴급 전화</span>
-      <span class="sos-sub">24시간 연결됩니다</span>
+    <a class="sos" id="sos" href="tel:15880000" aria-label="24시간 상담 전화 연결">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      24시 연결
     </a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="topnav" aria-label="메뉴 열기">
+      <svg class="i ico-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <svg class="i ico-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      메뉴
+    </button>
    </div>
   </header>
 
   <main id="app" class="page" tabindex="-1"></main>
-
-  <nav class="bottomnav" id="bottomnav">
-    <a href="#/" data-nav="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V13h6v9"/></svg>처음 화면</a>
-    <a href="#/mypage" data-nav="mypage"><svg class="i" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>내 정보</a>
-    <a href="#/support" data-nav="support"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>고객센터</a>
-  </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

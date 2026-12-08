@@ -3,7 +3,7 @@
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#c9e0f6"/>
       <stop offset=".55" stop-color="#e6f1fb"/>
-      <stop offset="1" stop-color="#f7f9fc"/>
+      <stop offset="1" stop-color="#F3F4F6"/>
     </linearGradient>
     <radialGradient id="sun" cx=".5" cy=".5" r=".5">
       <stop offset="0" stop-color="#fff" stop-opacity="1"/>
@@ -45,7 +45,7 @@
 
   <!-- 언덕 -->
   <path d="M0 398 C150 352 300 380 420 400 C560 424 680 372 800 382 L800 480 L0 480Z" fill="url(#hill)"/>
-  <path d="M0 442 C180 412 330 446 480 440 C620 434 720 416 800 426 L800 480 L0 480Z" fill="#f7f9fc"/>
+  <path d="M0 442 C180 412 330 446 480 440 C620 434 720 416 800 426 L800 480 L0 480Z" fill="#F3F4F6"/>
 
   <!-- 새싹 -->
   <g transform="translate(86 404)">
@@ -74,5 +74,5 @@
     <ellipse cx="503" cy="109" rx="6" ry="3.5" transform="rotate(-35 503 109)"/>
     <ellipse cx="659" cy="338" rx="7" ry="4" transform="rotate(-35 659 338)"/>
   </g>
-  <text x="600" y="243" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="50" font-weight="700" fill="#1b2d55" fill-opacity=".5">O<tspan font-size="28" dy="12">2</tspan></text>
+  <text x="600" y="243" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="50" font-weight="700" fill="#1E3A8A" fill-opacity=".5">O<tspan font-size="28" dy="12">2</tspan></text>
 </svg>
