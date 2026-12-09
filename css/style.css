@@ -135,6 +135,10 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
 }
 .sos:hover, .sos:active { background: var(--teal-d); }
 .sos svg.i { width: 18px; height: 18px; }
+/* 카카오톡 상담 버튼 (카카오 공식 노란색) */
+.sos.kakao { background: #FEE500; color: #191919; }
+.sos.kakao:hover, .sos.kakao:active { background: #F5DC00; }
+.sos.kakao svg.i { width: 20px; height: 20px; }
 
 /* 햄버거 버튼 (휴대폰·태블릿) */
 .menu-btn {
@@ -569,3 +573,8 @@ body.admin .sos, body.admin .menu-btn, body.admin .topnav { display: none; }
   .info-item { flex-direction: row; align-items: center; }
   footer.foot { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
 }
+
+/* 홈 아래쪽 '24시간 전화 상담' — 누르면 전화 연결 */
+a.info-item { text-decoration: none; color: inherit; }
+a.info-call:hover { border-color: var(--navy); }
+a.info-call p { font-weight: 700; color: var(--navy); }

@@ -19,7 +19,7 @@ window.pageAdmin = function () {
       <a class="btn gray" href="#/">고객 화면으로</a></div>`;
   }
   const pendingFault = db.faults.filter(f => f.status !== '처리완료').length;
-  const pendingConsult = db.consults.filter(c => c.status === '대기').length;
+  const pendingConsult = consultPendingCount();
   const count = { fault: pendingFault, consult: pendingConsult, due: dueList().length };
   const body = { res: admRes, fault: admFault, due: admDue, consult: admConsult, cust: admCust, set: admSet, sms: admSms }[AD.tab]();
   return `
@@ -220,18 +220,137 @@ function sendRx(id) {
   db.sms[0].cid = c.id; saveDB(); toast('보냈어요'); render();
 }
 
-/* ---------- 신규 상담 ---------- */
+/* ---------- 신규 상담 ----------
+   Supabase 연결 시: consults 테이블에서 불러옴 (관리자 계정 로그인 필요)
+   연결 전(시제품): 이 브라우저에 저장된 신청만 보임
+   -------------------------------- */
+const CONSULT_STATUS = ['대기', '통화완료', '서류안내', '설치예정', '설치완료', '보류'];
+const CS = { checked: false, loading: false, user: null, isAdmin: false, list: [], error: '', filter: '' };
+
 function admConsult() {
-  return !db.consults.length ? '<div class="card"><p class="muted">상담 신청이 없어요.</p></div>' : `
+  return sb ? consultSupabaseHTML() : consultLocalHTML();
+}
+function consultPendingCount() {
+  return sb ? CS.list.filter(c => c.status === '대기').length : db.consults.filter(c => c.status === '대기').length;
+}
+
+/* Supabase 모드 */
+function consultSupabaseHTML() {
+  if (!CS.checked && !CS.loading) { CS.loading = true; setTimeout(csRefresh); }
+  if (!CS.checked || CS.loading) return '<div class="card"><p class="muted">상담 신청을 불러오는 중이에요…</p></div>';
+
+  if (!CS.user) {
+    return `<div class="card" style="max-width:460px">
+      <h3 style="margin-top:0">상담 신청 보기 – 관리자 로그인</h3>
+      <p class="small muted">상담 신청에는 개인정보가 있어서 Supabase 관리자 계정으로 한 번 더 로그인해야 볼 수 있어요.</p>
+      <label class="lbl" for="cs-email">이메일</label>
+      <input id="cs-email" type="text" autocomplete="username" inputmode="email">
+      <label class="lbl" for="cs-pw">비밀번호</label>
+      <input id="cs-pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')csLogin()">
+      <button class="btn" id="cs-login" onclick="csLogin()">로그인</button>
+      <p class="small muted">계정 만들기와 관리자 등록은 sql/05_관리자계정_등록.sql 을 참고하세요.</p>
+    </div>`;
+  }
+
+  const head = `<div class="adm-tools" style="justify-content:space-between">
+      <div class="adm-tools" style="margin:0">
+        <select onchange="CS.filter=this.value;render()">
+          <option value="">전체 상태</option>${CONSULT_STATUS.map(s => `<option ${CS.filter === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <button class="btn sm line" onclick="csRefresh()">새로고침</button>
+        <span class="small muted">총 ${CS.list.length}건 · 대기 ${consultPendingCount()}건</span>
+      </div>
+      <span class="small muted">${esc(CS.user.email || '')} <button class="btn sm gray" onclick="csLogout()">상담 보기 로그아웃</button></span>
+    </div>`;
+
+  if (CS.error) return head + `<div class="card red"><p>불러오지 못했어요: ${esc(CS.error)}</p></div>`;
+  if (!CS.isAdmin) return head + `<div class="card amber"><p><strong>이 계정은 아직 관리자로 등록되지 않았어요.</strong></p>
+      <p class="small">Supabase SQL Editor에서 sql/05_관리자계정_등록.sql 을 이 이메일로 실행한 뒤 [새로고침]을 눌러 주세요.</p></div>`;
+
+  const list = CS.list.filter(c => !CS.filter || c.status === CS.filter);
+  if (!list.length) return head + '<div class="card"><p class="muted">상담 신청이 없어요.</p></div>';
+  return head + `
     <div class="table-wrap"><table class="adm-table">
-      <tr><th>신청 시각</th><th>이름</th><th>연락처</th><th>지역</th><th>통화 시간</th><th>처방전</th><th>상태</th><th></th></tr>
-      ${db.consults.map(c => `<tr>
-        <td>${fmtDT(c.createdAt)}</td><td><strong>${esc(c.name)}</strong></td><td><a href="tel:${c.phone}">${esc(fmtPhone(c.phone))}</a></td>
-        <td>${esc(c.region)}</td><td>${esc(c.callTime)}</td><td>${esc(c.hasRx)}</td>
-        <td><select onchange="setConsult('${c.id}',this.value)">${['대기', '통화완료', '서류안내', '설치예정', '설치완료', '보류'].map(s => `<option ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-        <td><button class="btn sm gray" onclick="delConsult('${c.id}')">삭제</button></td></tr>`).join('')}
+      <tr><th>신청 시각</th><th>이름</th><th>연락처</th><th>설치 지역</th><th>통화 시간</th><th>처방전</th><th>상태</th><th>메모</th><th></th></tr>
+      ${list.map(c => `<tr>
+        <td class="nowrap">${fmtDT(c.created_at)}</td>
+        <td><strong>${esc(c.name)}</strong></td>
+        <td class="nowrap"><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></td>
+        <td>${esc(c.region)}</td><td>${esc(c.call_time)}</td><td>${esc(c.has_rx)}</td>
+        <td><select onchange="csSetStatus(${Number(c.id)},this.value)">${CONSULT_STATUS.map(s => `<option ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+        <td><input type="text" value="${esc(c.admin_memo || '')}" placeholder="메모" maxlength="500" onchange="csSetMemo(${Number(c.id)},this.value)" style="min-width:160px"></td>
+        <td><button class="btn sm gray" onclick="csDelete(${Number(c.id)})">삭제</button></td></tr>`).join('')}
     </table></div>
     <p class="small muted">상담이 끝난 신청 정보는 보관 기간이 지나면 삭제해 주세요.</p>`;
+}
+
+async function csRefresh() {
+  CS.loading = true; CS.error = ''; render();
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    CS.user = session ? session.user : null;
+    if (CS.user) {
+      const adm = await sb.rpc('is_admin');
+      if (adm.error) throw adm.error;
+      CS.isAdmin = adm.data === true;
+      if (CS.isAdmin) {
+        const { data, error } = await sb.from('consults').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        CS.list = data || [];
+      } else CS.list = [];
+    }
+  } catch (e) {
+    CS.error = e.message || String(e);
+  }
+  CS.checked = true; CS.loading = false; render();
+}
+async function csLogin() {
+  const email = document.getElementById('cs-email').value.trim();
+  const password = document.getElementById('cs-pw').value;
+  if (!email || !password) return toast('이메일과 비밀번호를 입력하세요');
+  const btn = document.getElementById('cs-login'); btn.disabled = true; btn.textContent = '로그인 중…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { btn.disabled = false; btn.textContent = '로그인'; return toast('이메일 또는 비밀번호가 맞지 않아요'); }
+  csRefresh();
+}
+async function csLogout() {
+  await sb.auth.signOut();
+  Object.assign(CS, { user: null, isAdmin: false, list: [], error: '' });
+  render();
+}
+async function csSetStatus(id, status) {
+  const { error } = await sb.from('consults').update({ status }).eq('id', id);
+  if (error) { toast('저장하지 못했어요: ' + error.message); return csRefresh(); }
+  const c = CS.list.find(x => x.id === id); if (c) c.status = status;
+  toast('상태를 바꿨어요'); render();
+}
+async function csSetMemo(id, memo) {
+  const admin_memo = memo.trim() || null;
+  const { error } = await sb.from('consults').update({ admin_memo }).eq('id', id);
+  if (error) return toast('메모를 저장하지 못했어요: ' + error.message);
+  const c = CS.list.find(x => x.id === id); if (c) c.admin_memo = admin_memo;
+  toast('메모를 저장했어요');
+}
+async function csDelete(id) {
+  if (!confirm('이 상담 신청을 삭제할까요? 되돌릴 수 없어요.')) return;
+  const { error } = await sb.from('consults').delete().eq('id', id);
+  if (error) return toast('삭제하지 못했어요: ' + error.message);
+  CS.list = CS.list.filter(x => x.id !== id); toast('삭제했어요'); render();
+}
+
+/* 시제품 모드 (Supabase 연결 전) */
+function consultLocalHTML() {
+  const note = '<div class="demo-box">Supabase에 연결되지 않아 <strong>이 브라우저에서 보낸 신청만</strong> 보여요. 연결하면 모든 신청이 여기에 모입니다. (sql/README.md 참고)</div>';
+  return note + (!db.consults.length ? '<div class="card"><p class="muted">상담 신청이 없어요.</p></div>' : `
+    <div class="table-wrap"><table class="adm-table">
+      <tr><th>신청 시각</th><th>이름</th><th>연락처</th><th>설치 지역</th><th>통화 시간</th><th>처방전</th><th>상태</th><th></th></tr>
+      ${db.consults.map(c => `<tr>
+        <td>${fmtDT(c.createdAt)}</td><td><strong>${esc(c.name)}</strong></td><td><a href="tel:${esc(c.phone)}">${esc(fmtPhone(c.phone))}</a></td>
+        <td>${esc(c.region)}</td><td>${esc(c.callTime)}</td><td>${esc(c.hasRx)}</td>
+        <td><select onchange="setConsult('${c.id}',this.value)">${CONSULT_STATUS.map(s => `<option ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+        <td><button class="btn sm gray" onclick="delConsult('${c.id}')">삭제</button></td></tr>`).join('')}
+    </table></div>
+    <p class="small muted">상담이 끝난 신청 정보는 보관 기간이 지나면 삭제해 주세요.</p>`);
 }
 function setConsult(id, s) { db.consults.find(c => c.id === id).status = s; saveDB(); render(); }
 function delConsult(id) { if (!confirm('삭제할까요?')) return; db.consults = db.consults.filter(c => c.id !== id); saveDB(); render(); }

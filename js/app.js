@@ -102,23 +102,7 @@ function pageHome() {
     <div class="home-body">
     ${greet}
     <h2 class="home-q">무엇을 도와드릴까요?</h2>
-    <div class="big-menu">
-      <a class="big-btn primary" href="#/reserve">
-        <span class="ico">${ic('calendar')}</span>
-        <span class="txt"><strong>점검 예약</strong><span class="desc">정기 점검 날짜를 정해요</span></span>
-        <span class="go">${ic('chev')}</span>
-      </a>
-      <a class="big-btn" href="#/products">
-        <span class="ico">${ic('box')}</span>
-        <span class="txt"><strong>제품 소개</strong><span class="desc">렌탈하는 산소발생기를 살펴봐요</span></span>
-        <span class="go">${ic('chev')}</span>
-      </a>
-      <a class="big-btn primary" href="#/consult">
-        <span class="ico">${ic('doc')}</span>
-        <span class="txt"><strong>신규 상담</strong><span class="desc">산소발생기를 처음 빌리려면</span></span>
-        <span class="go">${ic('chev')}</span>
-      </a>
-    </div>
+    <div class="big-menu">${homeMenuHTML()}</div>
     <div class="home-actions">
     ${pts.length
       ? `<a class="btn line" href="#/mypage">내 기기·예약 내역 보기</a>
@@ -126,7 +110,7 @@ function pageHome() {
       : `<a class="btn line" href="#/login">이미 사용 중이세요? 로그인</a>`}
     </div>
     <div class="info-row">
-      <div class="info-item"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></div>
+      <a class="info-item info-call" href="tel:${APP.phoneTel}" aria-label="24시간 전화 상담 ${APP.phone} 전화 걸기"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></a>
       <div class="info-item"><span class="info-ico">${ic('pin')}</span><div><strong>서비스 지역</strong><p>대구 · 경북 · 경남 · 부산</p></div></div>
       <div class="info-item"><span class="info-ico">${ic('clock')}</span><div><strong>정기 방문 점검</strong><p>${db.settings.cycleMonths}~4개월마다 댁으로 방문</p></div></div>
     </div>
@@ -475,7 +459,7 @@ function productList() {
     <h2>렌탈하면 함께 받는 서비스</h2>
     <div class="info-row" style="margin-top:0">
       <div class="info-item"><span class="info-ico">${ic('clock')}</span><div><strong>정기 방문 점검</strong><p>${db.settings.cycleMonths}~4개월마다 댁으로 방문</p></div></div>
-      <div class="info-item"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></div>
+      <a class="info-item info-call" href="tel:${APP.phoneTel}" aria-label="24시간 전화 상담 ${APP.phone} 전화 걸기"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></a>
       <div class="info-item"><span class="info-ico">${ic('pin')}</span><div><strong>서비스 지역</strong><p>대구 · 경북 · 경남 · 부산</p></div></div>
     </div>
 
@@ -531,7 +515,7 @@ function pageConsult() {
       <a class="btn" href="#/" onclick="consultDone=false">처음 화면으로</a>`;
   }
   return `
-    <h1>신규 렌탈 상담 신청</h1>
+    <h1>신규 상담 신청</h1>
     <p class="muted">신청하시면 전화로 자세히 안내해 드려요.</p>
 
     <details class="faq" open><summary>누가 이용할 수 있나요?</summary><div>
@@ -551,7 +535,7 @@ function pageConsult() {
     <input id="cn" type="text" autocomplete="name" placeholder="홍길동">
     <label class="lbl" for="cp">연락처</label>
     <input id="cp" type="tel" inputmode="numeric" placeholder="010-0000-0000">
-    <label class="lbl">사시는 지역</label>
+    <label class="lbl">설치 지역</label>
     <div class="choices two">
       ${['대구', '경북', '경남', '부산', '기타'].map(r => `<label class="choice"><input type="radio" name="creg" value="${r}"><span>${r}</span></label>`).join('')}
     </div>
@@ -567,18 +551,37 @@ function pageConsult() {
       <label class="choice"><input type="checkbox" id="cagree"><span>상담을 위한 개인정보(이름, 연락처, 지역) 수집·이용에 동의해요</span></label>
       <p class="small muted" style="margin-top:8px">상담 목적에만 쓰고, 상담이 끝나면 정해진 기간 뒤 지워요. 병명 같은 건강 정보는 여기에 적지 않아도 돼요.</p>
     </div>
-    <button class="btn" onclick="submitConsult()">상담 신청하기</button>`;
+    <button class="btn" id="csubmit" onclick="submitConsult()">상담 신청하기</button>`;
 }
-function submitConsult() {
+let consultSending = false;
+async function submitConsult() {
+  if (consultSending) return;
   const v = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || '';
   const name = document.getElementById('cn').value.trim(), phone = digits(document.getElementById('cp').value);
   if (!name) return toast('이름을 입력해 주세요');
   if (phone.length < 10) return toast('연락처를 확인해 주세요');
-  if (!v('creg')) return toast('지역을 골라 주세요');
+  if (!v('creg')) return toast('설치 지역을 골라 주세요');
   if (!v('ctime')) return toast('통화 시간을 골라 주세요');
   if (!v('crx')) return toast('처방전 여부를 골라 주세요');
   if (!document.getElementById('cagree').checked) return toast('개인정보 동의가 필요해요');
-  db.consults.unshift({ id: uid(), name, phone, region: v('creg'), callTime: v('ctime'), hasRx: v('crx'), status: '대기', createdAt: new Date().toISOString() });
+  if (sb) {
+    // Supabase에 저장 (관리자만 볼 수 있음)
+    const btn = document.getElementById('csubmit');
+    consultSending = true; btn.disabled = true; btn.textContent = '보내는 중…';
+    const { error } = await sb.from('consults').insert({
+      name, phone, region: v('creg'), call_time: v('ctime'), has_rx: v('crx'), agreed: true,
+    });
+    consultSending = false;
+    if (error) {
+      console.warn('[상담신청] 저장 실패:', error.message);
+      btn.disabled = false; btn.textContent = '상담 신청하기';
+      toast('신청을 보내지 못했어요. 잠시 후 다시 시도하거나 전화 주세요');
+      return;
+    }
+  } else {
+    // Supabase 연결 전(시제품): 이 브라우저에만 저장
+    db.consults.unshift({ id: uid(), name, phone, region: v('creg'), callTime: v('ctime'), hasRx: v('crx'), status: '대기', createdAt: new Date().toISOString() });
+  }
   Biz.sendSMS('관리자', `[신규상담] ${name} / ${v('creg')} / ${v('ctime')} 통화 희망`, '관리자알림');
   saveDB(); consultDone = true; render(); window.scrollTo(0, 0);
 }
@@ -713,6 +716,7 @@ function render() {
   document.getElementById('brandText').textContent = isAdmin ? `${APP.name} 관리자` : APP.name;
   $app.classList.toggle('is-home', route === '');
   document.getElementById('brand').href = isAdmin ? '#/admin' : '#/';
+  renderTopnav();
   document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
   $app.innerHTML = fn(params);
   if (path !== lastRoute) { window.scrollTo(0, 0); lastRoute = path; }
@@ -725,7 +729,20 @@ window.addEventListener('hashchange', () => {
   if (route !== 'login') { LS.step = 'phone'; }
   render();
 });
-document.getElementById('sos').href = `tel:${APP.phoneTel}`;
+/* 상단 버튼: 카카오톡 채널 주소가 있으면 카카오톡 상담, 없으면 전화 연결 */
+(function setupTopContact() {
+  const btn = document.getElementById('sos');
+  if (APP.kakaoChat) {
+    btn.href = APP.kakaoChat;
+    btn.target = '_blank';
+    btn.rel = 'noopener';
+    btn.classList.add('kakao');
+    btn.setAttribute('aria-label', '카카오톡 1:1 상담 열기');
+    btn.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.67 6.77-.2.74-.74 2.7-.85 3.11-.13.52.19.51.4.37.17-.11 2.64-1.79 3.71-2.52.68.1 1.37.15 2.07.15 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡 상담`;
+  } else {
+    btn.href = `tel:${APP.phoneTel}`;
+  }
+})();
 
 /* ---------- 휴대폰 햄버거 메뉴 ---------- */
 function setMenu(open) {
