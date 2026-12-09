@@ -86,25 +86,17 @@ function pageHome() {
 
   return `
     <section class="hero">
+      <div class="hero-photo"><img src="images/main-hero.jpg" alt="햇살이 드는 거실에 놓인 가정용 산소발생기" fetchpriority="high"></div>
       <div class="hero-inner">
         <div class="hero-text">
           <span class="hero-badge">대구 · 경북 · 경남 · 부산 방문 서비스</span>
-          <h1 class="hero-title">숨 쉬는 매일을<br>가까이에서 지켜드립니다</h1>
-          <p class="hero-sub">가정용 산소발생기 정기 점검 예약과 렌탈 상담을<br class="br-wide"> 온라인으로 간편하게 신청하세요.</p>
+          <h1 class="hero-title">편안한 숨<br>건강한 일상을<br>이어드립니다</h1>
+          <p class="hero-sub">가정용 산소발생기를 온라인에서 간편하게 사용하세요.</p>
           <div class="hero-actions">
             <a class="btn" href="#/reserve">점검 예약하기</a>
             <a class="btn line" href="#/products">제품 소개</a>
           </div>
         </div>
-        <svg class="hero-art" viewBox="0 0 380 320" aria-hidden="true">
-          <circle class="art-sky" cx="200" cy="160" r="150"/>
-          <circle class="art-white" cx="200" cy="160" r="104"/>
-          <path class="art-wave-blue" d="M110 138c22-22 44 22 66 0s44-22 66 0s44 22 66 0" stroke-width="10" fill="none" stroke-linecap="round"/>
-          <path class="art-wave-navy" d="M110 182c22-22 44 22 66 0s44-22 66 0s44 22 66 0" stroke-width="10" fill="none" stroke-linecap="round"/>
-          <circle class="art-ring" cx="62" cy="70" r="18" stroke-width="4"/>
-          <circle class="art-ring" cx="330" cy="262" r="12" stroke-width="4"/>
-          <circle class="art-dot" cx="344" cy="58" r="8"/>
-        </svg>
       </div>
     </section>
     <div class="home-body">

@@ -27,6 +27,11 @@
   /* ----- 장식 (글자에는 쓰지 않음) ----- */
   --deco: #8EC2F0;
 
+  /* ----- 메인 사진 위 글자 받침 (왼쪽 흰 그라데이션) ----- */
+  --hero-fade: rgba(255, 255, 255, .92);
+  --hero-fade-mid: rgba(255, 255, 255, .6);
+  --hero-fade-end: rgba(255, 255, 255, 0);
+
   /* ----- 회색 면 ----- */
   --gray: #EEF1F5;        /* 회색 버튼, 기본 배지, 마감 날짜 */
   --info-bg: #FFFCFC;      /* 서비스 안내 박스 배경 (24시간 상담·서비스 지역·정기 방문) */
@@ -208,12 +213,18 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
    메인 화면 (첫 화면)
    ========================================================= */
 .page.is-home { max-width: none; padding: 0; }  /* 메인 배경만 화면 끝까지, 안쪽은 .hero-inner · .home-body 가 같은 틀 사용 */
-.hero { background: var(--mist); }
+.hero { position: relative; background: var(--mist); overflow: hidden; }
+
+/* 메인 사진 (images/main-hero.jpg)
+   휴대폰: 글 위에 사진을 따로 보여 줌 / 태블릿·PC: 사진을 배경으로 깔고 왼쪽 테이블 쪽에 글자 */
+.hero-photo { aspect-ratio: 16 / 10; }
+.hero-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 70% 50%; }
 .hero-inner {
-  padding-top: 40px; padding-bottom: 40px;
-  display: flex; flex-direction: column; gap: 32px;
+  position: relative;
+  padding-top: 28px; padding-bottom: 40px;
+  display: flex; flex-direction: column;
 }
-.hero-text { display: flex; flex-direction: column; gap: 18px; max-width: 560px; }
+.hero-text { display: flex; flex-direction: column; gap: 18px; max-width: 520px; }
 .hero-badge {
   align-self: flex-start; padding: 6px 14px; border-radius: 16px;
   background: var(--sky); color: var(--navy); font-size: 14px; font-weight: 700;
@@ -225,23 +236,23 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
 .hero-sub { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-sub); }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .hero-actions .btn { flex: 1; width: auto; margin: 0; padding: 0 20px; white-space: nowrap; }
-.hero-art { width: 100%; max-width: 240px; height: auto; align-self: center; }
-.art-sky { fill: var(--sky); }
-.art-white { fill: var(--white); }
-.art-wave-blue { stroke: var(--blue); }
-.art-wave-navy { stroke: var(--navy); }
-.art-ring { fill: var(--white); stroke: var(--deco); }
-.art-dot { fill: var(--deco); }
-.br-wide { display: none; }
 
 @media (min-width: 760px) {
-  .hero-inner { flex-direction: row; align-items: center; justify-content: space-between; gap: 40px; padding-top: 72px; padding-bottom: 72px; }
-  .hero-text { gap: 22px; }
+  .hero { background: var(--white); }
+  .hero-photo { position: absolute; inset: 0; aspect-ratio: auto; }
+  .hero-photo::after { /* 왼쪽(창가·테이블 쪽)을 밝게 눌러 글자가 잘 읽히게 */
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, var(--hero-fade) 0%, var(--hero-fade-mid) 38%, var(--hero-fade-end) 62%);
+  }
+  .hero-inner { min-height: 520px; justify-content: center; padding-top: 72px; padding-bottom: 72px; }
+  .hero-text { gap: 22px; max-width: 440px; }
   .hero-title { font-size: 44px; }
-  .hero-sub { font-size: 18px; }
+  .hero-sub { font-size: 18px; color: var(--text); }
   .hero-actions .btn { flex: none; padding: 0 28px; }
-  .hero-art { max-width: 380px; flex-shrink: 1; }
-  .br-wide { display: inline; }
+}
+@media (min-width: 1000px) {
+  .hero-inner { min-height: 600px; }
+  .hero-title { font-size: 52px; }
 }
 
 /* 메인 아래 내용 */
