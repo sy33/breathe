@@ -88,7 +88,7 @@ function pageHome() {
 
   return `
     <section class="hero">
-      <div class="hero-photo"><img src="images/main-hero.jpg" alt="햇살이 드는 거실에 놓인 가정용 산소발생기" fetchpriority="high"></div>
+      <div class="hero-photo"><img src="images/main-hero.jpg?v=2" alt="햇살이 드는 거실에 놓인 가정용 산소발생기" fetchpriority="high"></div>
       <div class="hero-inner">
         <div class="hero-text">
           <h1 class="hero-title">편안한 숨<br>건강한 일상을<br>이어드립니다</h1>
