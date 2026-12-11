@@ -536,6 +536,12 @@ body.admin .menu-btn, body.admin .topnav { display: none; }
 .inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .setting-grid { display: grid; grid-template-columns: 8em 1fr; gap: 10px; align-items: center; max-width: 480px; }
 .setting-grid input, .setting-grid select { min-height: 46px; font-size: 1rem; padding: 6px 10px; }
+/* 관리자 › 고객 한 명 추가/수정 */
+.cust-form { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
+.cust-form .lbl { margin-top: 12px; }
+.cust-form input, .cust-form select { width: 100%; }
+@media (min-width: 760px) { .cust-form { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) { .cust-form { grid-template-columns: 1fr 1fr 1fr; } }
 
 /* =========================================================
    반응형: 태블릿 (760px 이상)

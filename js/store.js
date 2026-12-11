@@ -71,8 +71,9 @@ function esc(s) {
 // 주소로 권역 추정 (엑셀에 권역 칸이 비어 있을 때)
 function guessRegion(addr) {
   const a = String(addr || '');
-  if (/대구/.test(a)) return '대구';
   if (/부산/.test(a)) return '부산';
+  // '해운대구'처럼 다른 글자 뒤에 붙은 '대구'는 제외
+  if (/(^|[^가-힣])대구/.test(a)) return '대구';
   if (/경남|경상남도|창원|김해|양산|진주|거제|통영|사천|밀양/.test(a)) return '경남';
   if (/안동|영주|문경|상주|예천|봉화|영양|청송|의성|울진|군위/.test(a)) return '경북 북부';
   if (/경북|경상북도|포항|경주|구미|경산|영천|김천|칠곡|성주|고령|청도|영덕|울릉/.test(a)) return '경북 남부';
@@ -111,12 +112,22 @@ function loadDB() {
   try { db = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) { db = null; }
   if (!db || !db.settings) { db = seed(); saveDB(); }
 }
+// Supabase에 연결되어 있는지 (supabase-config.js 의 sb)
+const usingSupabase = () => typeof sb !== 'undefined' && !!sb;
 function saveDB() {
-  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+  // Supabase 연결 시 고객·예약·설정은 Supabase에만 저장 (개인정보를 이 브라우저에 남기지 않음)
+  const data = usingSupabase() ? { ...db, customers: [], reservations: [] } : db;
+  try { localStorage.setItem(DB_KEY, JSON.stringify(data)); }
   catch (e) { alert('저장 공간이 부족해요. 첨부 사진이 너무 많을 수 있어요.'); }
 }
 function resetDB() { db = seed(); saveDB(); }
 loadDB();
+// (Supabase 연결 전) 같은 브라우저의 다른 탭에서 예약 등이 저장되면, 열려 있는 관리자 탭도 새 내용으로 다시 그려요
+window.addEventListener('storage', e => {
+  if (e.key !== DB_KEY || usingSupabase()) return;
+  loadDB();
+  if (typeof render === 'function') render();
+});
 
 /* ---------- 업무 규칙 ---------- */
 const Biz = {
@@ -134,6 +145,12 @@ const Biz = {
       .sort((a, b) => a.date.localeCompare(b.date))[0];
   },
   booked(date, slot, exceptId) {
+    // Supabase 고객 화면: 다른 사람 예약은 건수만 받아 와요 (slot_counts)
+    if (usingSupabase() && Remote.scope === 'customer') {
+      const n = (Remote.counts || {})[`${date}|${slot}`] || 0;
+      const mine = exceptId && db.reservations.find(r => r.id === exceptId && r.status === '예약' && r.date === date && r.slot === slot);
+      return n - (mine ? 1 : 0);
+    }
     return db.reservations.filter(r => r.date === date && r.slot === slot && r.status === '예약' && r.id !== exceptId).length;
   },
   remaining(date, slot, exceptId) { return Math.max(0, db.settings.capacity[slot] - Biz.booked(date, slot, exceptId)); },

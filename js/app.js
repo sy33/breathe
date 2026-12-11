@@ -24,7 +24,8 @@ const ic = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON
 /* ---------- 로그인 상태 ---------- */
 const Session = {
   get() { try { return JSON.parse(sessionStorage.getItem('o2care_session')); } catch (e) { return null; } },
-  set(phone) { sessionStorage.setItem('o2care_session', JSON.stringify({ phone: digits(phone) })); },
+  // 로그인 = 휴대폰 번호 + 환자 이름 (보호자는 보호자 번호 + 환자 이름)
+  set(phone, name) { sessionStorage.setItem('o2care_session', JSON.stringify({ phone: digits(phone), name: String(name || '').trim() })); },
   clear() { sessionStorage.removeItem('o2care_session'); },
   phone() { const s = Session.get(); return s && s.phone; },
   patients() { const p = Session.phone(); return p ? Biz.patientsFor(p) : []; },
@@ -126,58 +127,56 @@ function logout() { Session.clear(); toast('로그아웃했어요'); go('#/'); r
 /* =========================================================
    4-2. 로그인
    ========================================================= */
-const LS = { step: 'phone', phone: '', code: '', next: '' };
+const LS = { step: 'phone', phone: '', name: '', next: '', sending: false };
+const sameName = (a, b) => String(a || '').replace(/\s/g, '') === String(b || '').replace(/\s/g, '');
 
 function pageLogin(params) {
   LS.next = params.get('next') || LS.next || '#/';
-  if (LS.step === 'phone' || LS.step === 'notfound') {
-    return `
-      <h1>휴대폰 번호로 로그인</h1>
-      <p class="muted">렌탈 계약 때 알려주신 번호(본인 또는 보호자)를 입력해 주세요.</p>
-      <label class="lbl" for="ph">휴대폰 번호</label>
-      <input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" value="${esc(fmtPhone(LS.phone))}">
-      <button class="btn" onclick="loginSend()">인증번호 받기</button>
-      ${LS.step === 'notfound' ? `
-        <div class="card red">
-          <p style="font-size:1.15rem"><strong>등록된 정보가 없어요.</strong></p>
-          <p>전화 주시면 바로 확인해 드릴게요.</p>
-          ${callBtn('전화하기')}
-          <p class="small muted">처음 렌탈을 원하시면 <a href="#/consult">신규 상담 신청</a>을 해 주세요.</p>
-        </div>` : ''}
-      <div class="demo-box"><strong>시제품 체험용 번호</strong><br>
-        환자 본인: 010-1111-1111 (김영수)<br>
-        보호자(환자 2명): 010-9999-0000 (김민지)<br>
-        부산 고객: 010-3333-3333 (박철호)</div>`;
-  }
-  // 인증번호 입력
   return `
-    <h1>인증번호 입력</h1>
-    <p><strong>${esc(fmtPhone(LS.phone))}</strong> 번호로 문자를 보냈어요.<br>문자에 있는 숫자 6개를 입력해 주세요.</p>
-    <label class="lbl" for="code">인증번호</label>
-    <input id="code" class="code-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="______">
-    <button class="btn" onclick="loginVerify()">확인</button>
-    <div class="btn-row">
-      <button class="btn line" onclick="loginSend(true)">다시 받기</button>
-      <button class="btn gray" onclick="LS.step='phone';render()">번호 바꾸기</button>
-    </div>
-    <div class="demo-box"><strong>시제품 안내:</strong> 실제 문자 대신 여기에 보여드려요 → 인증번호 <strong style="font-size:1.3rem">${LS.code}</strong></div>`;
+    <h1>로그인</h1>
+    <p class="muted">렌탈 계약 때 알려주신 휴대폰 번호와 <strong>환자 이름</strong>을 입력해 주세요.<br>
+      보호자는 보호자 휴대폰 번호와 환자 이름을 입력하면 돼요.</p>
+    <label class="lbl" for="ph">휴대폰 번호</label>
+    <input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" value="${esc(fmtPhone(LS.phone))}">
+    <label class="lbl" for="pn">환자 이름</label>
+    <input id="pn" type="text" autocomplete="off" placeholder="홍길동" maxlength="30" value="${esc(LS.name)}" onkeydown="if(event.key==='Enter')loginSubmit()">
+    <button class="btn" id="loginBtn" onclick="loginSubmit()">로그인</button>
+    ${LS.step === 'notfound' ? `
+      <div class="card red">
+        <p style="font-size:1.15rem"><strong>등록된 정보와 맞지 않아요.</strong></p>
+        <p>번호와 환자 이름을 다시 확인해 주세요. 전화 주시면 바로 확인해 드릴게요.</p>
+        ${callBtn('전화하기')}
+        <p class="small muted">처음 렌탈을 원하시면 <a href="#/consult">신규 상담 신청</a>을 해 주세요.</p>
+      </div>` : ''}
+    ${Remote.on ? '' : `<div class="demo-box"><strong>시제품 체험용</strong><br>
+      환자 본인: 010-1111-1111 + 김영수<br>
+      보호자(환자 2명): 010-9999-0000 + 김영수 또는 이순자<br>
+      부산 고객: 010-3333-3333 + 박철호</div>`}`;
 }
-function loginSend(resend) {
-  if (!resend) LS.phone = digits(document.getElementById('ph').value);
-  if (LS.phone.length < 10) { toast('휴대폰 번호를 다시 확인해 주세요'); return; }
-  if (!Biz.patientsFor(LS.phone).length) { LS.step = 'notfound'; render(); return; }
-  LS.code = String(Math.floor(100000 + Math.random() * 900000));
-  Biz.sendSMS(LS.phone, `[${APP.name}] 인증번호 [${LS.code}]를 입력해 주세요.`, '인증');
-  LS.step = 'code'; render();
-  if (resend) toast('인증번호를 다시 보냈어요');
-  setTimeout(() => document.getElementById('code')?.focus(), 50);
-}
-function loginVerify() {
-  const v = digits(document.getElementById('code').value);
-  if (v !== LS.code) { toast('인증번호가 맞지 않아요'); return; }
-  Session.set(LS.phone);
+async function loginSubmit() {
+  if (LS.sending) return;
+  LS.phone = digits(document.getElementById('ph').value);
+  LS.name = document.getElementById('pn').value.trim();
+  if (LS.phone.length < 10 || LS.phone.length > 11) { toast('휴대폰 번호를 다시 확인해 주세요'); return; }
+  if (!LS.name) { toast('환자 이름을 입력해 주세요'); return; }
+  let ok;
+  if (Remote.on) {
+    const btn = document.getElementById('loginBtn');
+    LS.sending = true; btn.disabled = true; btn.textContent = '확인 중…';
+    try { ok = await Remote.custLoad(LS.phone, LS.name); }
+    catch (e) {
+      console.warn('[로그인]', dbErrText(e));
+      LS.sending = false; btn.disabled = false; btn.textContent = '로그인';
+      toast('지금 확인할 수 없어요. 잠시 후 다시 시도하거나 전화 주세요'); return;
+    }
+    LS.sending = false;
+  } else {
+    ok = Biz.patientsFor(LS.phone).some(c => sameName(c.name, LS.name));
+  }
+  if (!ok) { LS.step = 'notfound'; render(); return; }
+  Session.set(LS.phone, LS.name);
   const next = LS.next;
-  Object.assign(LS, { step: 'phone', phone: '', code: '', next: '' });
+  Object.assign(LS, { step: 'phone', phone: '', name: '', next: '' });
   toast('로그인했어요');
   // 보호자로 여러 환자가 연결되어 있으면 환자 목록부터 보여줌
   if (Session.patients().length > 1 && next === '#/') { go('#/patients'); return; }
@@ -356,30 +355,47 @@ function calendarHTML(c) {
     </div>`;
 }
 
-function confirmReservation() {
+let resSending = false;
+async function confirmReservation() {
+  if (resSending) return;
   const contact = digits(document.getElementById('contact').value);
-  if (contact.length < 10) { toast('연락처를 다시 확인해 주세요'); return; }
+  if (contact.length < 10 || contact.length > 11) { toast('연락처를 다시 확인해 주세요'); return; }
   if (!Biz.remaining(RS.date, RS.slot, RS.editId)) { toast('방금 마감됐어요. 다른 시간을 골라 주세요'); RS.slot = null; render(); return; }
   const c = Biz.customer(RS.pid);
+  const isEdit = RS.mode === 'edit';
   let r;
-  if (RS.mode === 'edit') {
+  if (Remote.on) {
+    // Supabase: 서버에서 본인 확인·요일·마감을 다시 확인한 뒤 저장
+    const btn = document.querySelector('.btn.green');
+    resSending = true; if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+    try { r = await Remote.reserve(c.id, RS.date, RS.slot, contact, isEdit ? RS.editId : null); }
+    catch (e) {
+      resSending = false;
+      const msg = dbErrText(e); toast(msg);
+      if (/마감/.test(msg)) RS.slot = null;
+      render(); return;
+    }
+    resSending = false;
+  } else if (isEdit) {
     r = db.reservations.find(x => x.id === RS.editId);
     Object.assign(r, { date: RS.date, slot: RS.slot, contactPhone: contact, updatedAt: new Date().toISOString() });
-    Biz.sendSMS(contact, `[${APP.name}] ${c.name}님 점검 방문일이 ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}로 변경되었습니다. 정확한 시간은 방문 전날 안내드립니다.`, '예약변경');
   } else {
     r = { id: uid(), customerId: c.id, date: RS.date, slot: RS.slot, contactPhone: contact, status: '예약', by: Session.phone(), createdAt: new Date().toISOString() };
     db.reservations.push(r);
-    Biz.sendSMS(contact, `[${APP.name}] ${c.name}님 정기 점검이 ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}로 예약되었습니다. 정확한 시간은 방문 전날 안내드립니다. 문의 ${APP.phone}`, '예약완료');
   }
+  if (isEdit) Biz.sendSMS(contact, `[${APP.name}] ${c.name}님 점검 방문일이 ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}로 변경되었습니다. 정확한 시간은 방문 전날 안내드립니다.`, '예약변경');
+  else Biz.sendSMS(contact, `[${APP.name}] ${c.name}님 정기 점검이 ${D.fmt(r.date)} ${SLOT_LABEL[r.slot]}로 예약되었습니다. 정확한 시간은 방문 전날 안내드립니다. 문의 ${APP.phone}`, '예약완료');
   saveDB();
   const pid = RS.pid; resetRS(); RS.pid = pid; RS.mode = 'done'; RS.doneId = r.id;
   render();
 }
-function cancelReservation(id) {
+async function cancelReservation(id) {
   const r = db.reservations.find(x => x.id === id);
   if (!Biz.canChangeOnline(r)) { toast('방문 전날부터는 전화로 취소해 주세요'); return; }
   if (!confirm(`${D.fmt(r.date)} ${SLOT_LABEL[r.slot]} 예약을 취소할까요?`)) return;
-  r.status = '취소'; r.updatedAt = new Date().toISOString();
+  if (Remote.on) {
+    try { await Remote.cancel(id); } catch (e) { toast(dbErrText(e)); return; }
+  } else { r.status = '취소'; r.updatedAt = new Date().toISOString(); }
   const c = Biz.customer(r.customerId);
   Biz.sendSMS(r.contactPhone, `[${APP.name}] ${c.name}님 ${D.fmt(r.date)} 점검 예약이 취소되었습니다.`, '예약취소');
   saveDB(); toast('예약을 취소했어요'); render();
@@ -561,7 +577,7 @@ async function submitConsult() {
   const v = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || '';
   const name = document.getElementById('cn').value.trim(), phone = digits(document.getElementById('cp').value);
   if (!name) return toast('이름을 입력해 주세요');
-  if (phone.length < 10) return toast('연락처를 확인해 주세요');
+  if (phone.length < 10 || phone.length > 11) return toast('연락처를 확인해 주세요');
   if (!v('creg')) return toast('설치 지역을 골라 주세요');
   if (!v('ctime')) return toast('통화 시간을 골라 주세요');
   if (!v('crx')) return toast('처방전 여부를 골라 주세요');
@@ -652,18 +668,23 @@ function pageMyPage() {
 
     <button class="btn gray" onclick="logout()">로그아웃</button>`;
 }
-function saveGuardian() {
+async function saveGuardian() {
   const c = Biz.customer(MP.pid);
   const name = document.getElementById('gn').value.trim(), phone = digits(document.getElementById('gp').value);
-  if (phone && phone.length < 10) return toast('휴대폰 번호를 확인해 주세요');
+  if (phone && (phone.length < 10 || phone.length > 11)) return toast('휴대폰 번호를 확인해 주세요');
   if (phone === c.phone) return toast('본인 번호와 다른 번호를 넣어 주세요');
-  c.guardianName = name; c.guardianPhone = phone;
-  if (phone) Biz.sendSMS(phone, `[${APP.name}] ${c.name}님의 보호자로 등록되었습니다. 이 번호로 로그인해 점검 예약을 도와주실 수 있습니다.`, '보호자등록');
+  if (Remote.on) {
+    try { await Remote.setGuardian(c.id, name, phone); } catch (e) { return toast(dbErrText(e)); }
+  } else { c.guardianName = name; c.guardianPhone = phone; }
+  if (phone) Biz.sendSMS(phone, `[${APP.name}] ${c.name}님의 보호자로 등록되었습니다. 이 번호와 환자 이름으로 로그인해 점검 예약을 도와주실 수 있습니다.`, '보호자등록');
   saveDB(); MP.gEdit = false; toast('저장했어요'); render();
 }
-function removeGuardian() {
+async function removeGuardian() {
   if (!confirm('보호자 연결을 끊을까요?')) return;
-  const c = Biz.customer(MP.pid); c.guardianName = ''; c.guardianPhone = '';
+  const c = Biz.customer(MP.pid);
+  if (Remote.on) {
+    try { await Remote.setGuardian(c.id, '', ''); } catch (e) { return toast(dbErrText(e)); }
+  } else { c.guardianName = ''; c.guardianPhone = ''; }
   saveDB(); MP.gEdit = false; toast('연결을 끊었어요'); render();
 }
 
@@ -720,6 +741,18 @@ function render() {
   document.getElementById('brand').href = isAdmin ? '#/admin' : '#/';
   renderTopnav();
   document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === (route || 'home')));
+  // Supabase: 관리자 화면 ↔ 고객 화면을 오가면 그 화면에 맞는 데이터를 불러와요
+  if (Remote.on) {
+    const need = isAdmin ? 'admin' : 'customer';
+    if (Remote.scope !== need) {
+      if (!Remote.switching) Remote.switching = Remote.switchTo(need).finally(() => { Remote.switching = null; render(); });
+      // 로그인 정보가 필요한 화면만 기다리고, 처음 화면 등은 바로 보여줘요
+      if (isAdmin || Session.get() || route === 'reserve') {
+        $app.innerHTML = '<div class="card"><p class="muted">불러오는 중이에요…</p></div>';
+        return;
+      }
+    }
+  }
   $app.innerHTML = fn(params);
   if (path !== lastRoute) { window.scrollTo(0, 0); lastRoute = path; }
 }

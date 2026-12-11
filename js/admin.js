@@ -2,14 +2,81 @@
    5. 관리자 화면 (방문 기사도 초기에는 이 화면을 함께 사용)
    ========================================================= */
 
-const AD = { tab: 'res', from: null, to: null, region: '', editRes: null, faultFilter: '', q: '' };
+const AD = { tab: 'res', from: null, to: null, region: '', editRes: null, faultFilter: '', q: '', custEdit: null };
 const ADMIN_TABS = [
   ['res', '예약 현황'], ['fault', '고장 접수'], ['due', '미예약·안내'], ['consult', '신규 상담'],
   ['cust', '고객 데이터'], ['set', '설정'], ['sms', '문자 기록'],
 ];
 
+/* 관리자 로그인 상태 (Supabase 연결 시: 관리자 계정 이메일 로그인) */
+const ADM = { checked: false, loading: false, user: null, isAdmin: false, error: '' };
+
+async function admAuthCheck() {
+  ADM.loading = true; ADM.error = '';
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    ADM.user = session ? session.user : null;
+    ADM.isAdmin = false;
+    if (ADM.user) {
+      const adm = await sb.rpc('is_admin');
+      if (adm.error) throw adm.error;
+      ADM.isAdmin = adm.data === true;
+      if (ADM.isAdmin) await Remote.adminLoad();
+    }
+  } catch (e) {
+    ADM.error = dbErrText(e);
+  }
+  ADM.checked = true; ADM.loading = false; render();
+}
+async function admSbLogin() {
+  const email = document.getElementById('adm-email').value.trim();
+  const password = document.getElementById('adm-pw').value;
+  if (!email || !password) return toast('이메일과 비밀번호를 입력하세요');
+  const btn = document.getElementById('adm-login'); btn.disabled = true; btn.textContent = '로그인 중…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { btn.disabled = false; btn.textContent = '로그인'; return toast('이메일 또는 비밀번호가 맞지 않아요'); }
+  ADM.checked = false; CS.checked = false;
+  admAuthCheck();
+}
+async function admLogout() {
+  if (Remote.on) {
+    await sb.auth.signOut();
+    Object.assign(ADM, { checked: true, loading: false, user: null, isAdmin: false, error: '' });
+    Object.assign(CS, { checked: false, user: null, isAdmin: false, list: [], error: '' });
+    db.customers = []; db.reservations = [];
+  } else sessionStorage.removeItem('o2care_admin');
+  render();
+}
+function admSbLoginHTML() {
+  if (ADM.user && !ADM.isAdmin) {
+    return `<div style="max-width:460px;margin:0 auto">
+      <h1>관리자 로그인</h1>
+      ${ADM.error ? `<div class="card red"><p>확인하지 못했어요: ${esc(ADM.error)}</p></div>`
+        : `<div class="card amber"><p><strong>${esc(ADM.user.email || '')}</strong> 계정은 아직 관리자로 등록되지 않았어요.</p>
+          <p class="small">Supabase SQL Editor에서 sql/05_관리자계정_등록.sql 을 이 이메일로 실행해 주세요.</p></div>`}
+      <button class="btn" onclick="ADM.checked=false;render()">다시 확인</button>
+      <button class="btn gray" onclick="admLogout()">로그아웃</button></div>`;
+  }
+  return `<div style="max-width:420px;margin:0 auto">
+    <h1>관리자 로그인</h1>
+    <p class="small muted">고객 개인정보가 있어서 Supabase 관리자 계정으로 로그인해야 해요.</p>
+    <label class="lbl" for="adm-email">이메일</label>
+    <input id="adm-email" type="text" autocomplete="username" inputmode="email">
+    <label class="lbl" for="adm-pw">비밀번호</label>
+    <input id="adm-pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')admSbLogin()">
+    <button class="btn" id="adm-login" onclick="admSbLogin()">로그인</button>
+    ${ADM.error ? `<div class="card red"><p>${esc(ADM.error)}</p></div>` : ''}
+    <a class="btn gray" href="#/">고객 화면으로</a></div>`;
+}
+
 window.pageAdmin = function () {
-  if (sessionStorage.getItem('o2care_admin') !== '1') {
+  if (Remote.on) {
+    if (!ADM.checked) {
+      if (!ADM.loading) { ADM.loading = true; setTimeout(admAuthCheck); }
+      return '<div class="card"><p class="muted">관리자 정보를 불러오는 중이에요…</p></div>';
+    }
+    if (!ADM.user || !ADM.isAdmin) return admSbLoginHTML();
+  } else if (sessionStorage.getItem('o2care_admin') !== '1') {
     return `<div style="max-width:420px;margin:0 auto">
       <h1>관리자 로그인</h1>
       <label class="lbl" for="apin">관리자 비밀번호</label>
@@ -25,8 +92,10 @@ window.pageAdmin = function () {
   return `
     <div class="adm-tools" style="justify-content:space-between">
       <div class="tabs" style="margin:0">${ADMIN_TABS.map(([k, l]) => `<button class="${AD.tab === k ? 'on' : ''}" onclick="AD.tab='${k}';AD.editRes=null;render()">${l}${count[k] ? ` <span class="badge red">${count[k]}</span>` : ''}</button>`).join('')}</div>
-      <div><a class="btn sm gray" href="#/">고객 화면</a><button class="btn sm gray" onclick="sessionStorage.removeItem('o2care_admin');render()">로그아웃</button></div>
+      <div><a class="btn sm gray" href="#/">고객 화면</a><button class="btn sm gray" onclick="admLogout()">로그아웃</button></div>
     </div>
+    ${Remote.on && ADM.error ? `<div class="card red"><p>데이터를 불러오지 못했어요: ${esc(ADM.error)}</p>
+      <button class="btn sm" onclick="ADM.checked=false;render()">다시 불러오기</button></div>` : ''}
     ${body}`;
 };
 function adminLogin() {
@@ -39,7 +108,9 @@ const regionSelect = (id, val, onchange) => `<select id="${id}" onchange="${onch
 /* ---------- 예약 현황 ---------- */
 function admRes() {
   const t = D.today();
-  if (!AD.from) { AD.from = t; AD.to = D.addDays(t, 13); }
+  // 고객은 오늘+2일 ~ 예약 가능 기간(설정의 bookAheadDays)까지 예약할 수 있어서, 처음 조회 기간도 그만큼 잡아요
+  const lastDay = Biz.lastBookable();
+  if (!AD.from) { AD.from = t; AD.to = lastDay; }
   const list = db.reservations
     .filter(r => r.date >= AD.from && r.date <= AD.to)
     .filter(r => !AD.region || (Biz.customer(r.customerId) || {}).region === AD.region)
@@ -63,6 +134,7 @@ function admRes() {
       <button class="btn sm line" onclick="AD.from='${t}';AD.to='${t}';render()">오늘</button>
       <button class="btn sm line" onclick="AD.from='${tomorrow}';AD.to='${tomorrow}';render()">내일</button>
       <button class="btn sm line" onclick="AD.from='${t}';AD.to='${D.addDays(t, 13)}';render()">2주</button>
+      <button class="btn sm line" onclick="AD.from='${t}';AD.to='${lastDay}';render()">앞으로 전체</button>
       <button class="btn sm line" onclick="window.print()">인쇄 (기사용)</button>
     </div>
     ${!list.length ? '<div class="card"><p class="muted">이 기간에 예약이 없어요.</p></div>' : Object.keys(byDate).map(date => {
@@ -100,38 +172,52 @@ function resRow(r) {
          <button class="btn sm line" onclick="AD.editRes='${r.id}';render()">일정 변경</button>
          <button class="btn sm gray" onclick="adminCancelRes('${r.id}')">취소</button>`}` : ''}</td></tr>`;
 }
-function sendVisitTime(id) {
-  const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId);
+// Supabase 연결 시 먼저 저장하고, 실패하면 알림 후 중단 (성공하면 true)
+async function admWrite(fn) {
+  if (!Remote.on) return true;
+  try { await fn(); return true; }
+  catch (e) { toast('저장하지 못했어요: ' + dbErrText(e)); return false; }
+}
+async function sendVisitTime(id) {
+  const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId) || { name: '' };
   const tm = document.getElementById('vt-' + id).value.trim();
   if (!tm) return toast('방문 시간을 입력하세요');
+  if (!(await admWrite(() => Remote.updateRes(id, { visitTime: tm })))) return;
   r.visitTime = tm;
   Biz.sendSMS(r.contactPhone, `[${APP.name}] 내일(${D.fmt(r.date)}) ${tm}쯤 ${c.name}님 댁에 점검 방문 예정입니다. 변경은 ${APP.phone}로 연락 주세요.`, '방문전날');
   saveDB(); toast('방문 시간 문자를 보냈어요'); render();
 }
-function adminMoveRes(id) {
-  const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId);
+async function adminMoveRes(id) {
+  const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId) || { name: '', region: '' };
   const nd = document.getElementById('ed-' + id).value, ns = document.getElementById('es-' + id).value;
   if (!nd) return;
   if (!Biz.remaining(nd, ns, r.id) && !confirm('그 시간대는 이미 꽉 찼어요. 그래도 넣을까요?')) return;
   if (D.dow(nd) !== Biz.regionDay(c) && !confirm(`${c.region} 방문 요일이 아니에요. 그래도 바꿀까요?`)) return;
+  if (!(await admWrite(() => Remote.updateRes(id, { date: nd, slot: ns, visitTime: '' })))) return;
   Object.assign(r, { date: nd, slot: ns, visitTime: '', updatedAt: new Date().toISOString() });
   Biz.sendSMS(r.contactPhone, `[${APP.name}] 죄송합니다. 회사 사정으로 ${c.name}님 점검 방문일이 ${D.fmt(nd)} ${SLOT_LABEL[ns]}로 변경되었습니다. 문의 ${APP.phone}`, '예약변경');
   saveDB(); AD.editRes = null; toast('변경하고 문자를 보냈어요'); render();
 }
-function completeRes(id) {
+async function completeRes(id) {
   const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId);
-  if (!confirm(`${c.name}님 점검을 완료 처리할까요?\n마지막 점검일이 ${D.fmt(r.date)}로 바뀌어요.`)) return;
-  r.status = '완료';
+  if (!confirm(`${c ? c.name + '님 ' : ''}점검을 완료 처리할까요?\n마지막 점검일이 ${D.fmt(r.date)}로 바뀌어요.`)) return;
+  let next = null;
   if (c) {
-    c.history = c.history || [];
-    if (!c.history.includes(r.date)) c.history.push(r.date);
-    if (!c.lastInspection || r.date > c.lastInspection) c.lastInspection = r.date;
+    const history = (c.history || []).includes(r.date) ? (c.history || []) : [...(c.history || []), r.date];
+    next = { history, lastInspection: !c.lastInspection || r.date > c.lastInspection ? r.date : c.lastInspection };
   }
+  if (!(await admWrite(async () => {
+    await Remote.updateRes(id, { status: '완료' });
+    if (next) await Remote.updateCustomer(c.id, next);
+  }))) return;
+  r.status = '완료';
+  if (next) Object.assign(c, next);
   saveDB(); toast('완료 처리했어요. 다음 예정일이 다시 계산됐어요'); render();
 }
-function adminCancelRes(id) {
-  const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId);
+async function adminCancelRes(id) {
+  const r = db.reservations.find(x => x.id === id), c = Biz.customer(r.customerId) || { name: '' };
   if (!confirm('예약을 취소하고 고객에게 문자를 보낼까요?')) return;
+  if (!(await admWrite(() => Remote.updateRes(id, { status: '취소' })))) return;
   r.status = '취소';
   Biz.sendSMS(r.contactPhone, `[${APP.name}] ${c.name}님 ${D.fmt(r.date)} 점검 예약이 취소되었습니다. 다시 예약하시려면 ${APP.phone}로 연락 주세요.`, '예약취소');
   saveDB(); render();
@@ -313,11 +399,8 @@ async function csLogin() {
   if (error) { btn.disabled = false; btn.textContent = '로그인'; return toast('이메일 또는 비밀번호가 맞지 않아요'); }
   csRefresh();
 }
-async function csLogout() {
-  await sb.auth.signOut();
-  Object.assign(CS, { user: null, isAdmin: false, list: [], error: '' });
-  render();
-}
+// 상담 보기 로그아웃 = 관리자 화면 전체 로그아웃 (같은 Supabase 계정)
+function csLogout() { return admLogout(); }
 async function csSetStatus(id, status) {
   const { error } = await sb.from('consults').update({ status }).eq('id', id);
   if (error) { toast('저장하지 못했어요: ' + error.message); return csRefresh(); }
@@ -367,6 +450,7 @@ function admCust() {
   const list = db.customers.filter(c => !q || [c.name, c.phone, c.address, c.guardianName, c.guardianPhone].join(' ').includes(q) || c.phone.includes(digits(q) || '@'))
     .filter(c => !AD.region || c.region === AD.region);
   return `
+    ${AD.custEdit ? custFormHTML() : `<button class="btn" style="max-width:260px" onclick="AD.custEdit='new';render()">+ 고객 한 명 추가</button>`}
     <div class="card">
       <h3 style="margin-top:0">엑셀 업로드</h3>
       <p class="small muted">엑셀(.xlsx) 또는 CSV 파일을 올리면 휴대폰 번호 기준으로 기존 고객은 수정, 새 고객은 추가돼요.<br>
@@ -392,15 +476,93 @@ function admCust() {
         <td class="small">${esc(c.address)}</td><td>${c.lastInspection || '-'}</td><td>${Biz.nextDue(c) || '-'}</td>
         <td class="small">${esc(c.guardianName)} ${esc(fmtPhone(c.guardianPhone))}</td>
         <td class="small">${esc(c.model)} ${esc(c.serial)}</td><td>${c.rxExpiry || '-'}</td><td class="small">${esc(c.note)}</td>
-        <td><button class="btn sm gray" onclick="delCustomer('${c.id}')">삭제</button></td></tr>`).join('')}
+        <td class="nowrap"><button class="btn sm line" onclick="AD.custEdit='${c.id}';render();window.scrollTo(0,0)">수정</button>
+          <button class="btn sm gray" onclick="delCustomer('${c.id}')">삭제</button></td></tr>`).join('')}
     </table></div>`;
 }
-function setRegion(id, r) { Biz.customer(id).region = r; saveDB(); toast('권역을 바꿨어요'); }
-function delCustomer(id) {
+
+/* 고객 한 명 추가 / 수정 */
+function custFormHTML() {
+  const isNew = AD.custEdit === 'new';
+  const c = isNew ? {} : (Biz.customer(AD.custEdit) || {});
+  const v = k => esc(c[k] || '');
+  const field = (k, label, input) => `<div class="cf-field"><label class="lbl" for="cf-${k}">${label}</label>${input}</div>`;
+  const text = (k, label, ph, max) => field(k, label, `<input id="cf-${k}" type="text" maxlength="${max || 50}" placeholder="${ph || ''}" value="${v(k)}">`);
+  const tel = (k, label) => field(k, label, `<input id="cf-${k}" type="tel" inputmode="numeric" placeholder="010-0000-0000" value="${esc(fmtPhone(c[k] || ''))}">`);
+  const date = (k, label) => field(k, label, `<input id="cf-${k}" type="date" value="${v(k)}">`);
+  return `<div class="card blue">
+    <h3 style="margin-top:0">${isNew ? '고객 한 명 추가' : `${esc(c.name)} 님 정보 수정`}</h3>
+    <p class="small muted"><strong>*</strong> 표시는 꼭 입력해 주세요. 병명·상병코드는 적지 마세요.</p>
+    <div class="cust-form">
+      ${text('name', '환자 이름 *', '홍길동', 30)}
+      ${tel('phone', '휴대폰 번호 *')}
+      ${field('address', '주소 *', `<input id="cf-address" type="text" maxlength="200" placeholder="대구 수성구 OO동 123" value="${v('address')}">`)}
+      ${field('region', '권역', `<select id="cf-region"><option value="">주소로 자동 지정</option>${REGIONS.map(r => `<option ${r === c.region ? 'selected' : ''}>${r}</option>`).join('')}</select>`)}
+      ${date('lastInspection', '마지막 점검일 *')}
+      ${date('installDate', '설치일')}
+      ${text('guardianName', '보호자 이름', '', 30)}
+      ${tel('guardianPhone', '보호자 휴대폰')}
+      ${text('model', '기기 모델명', 'OC-5000')}
+      ${text('serial', '일련번호', 'OC5-25-0001')}
+      ${date('rxExpiry', '처방전 만료일')}
+      ${field('note', '특이사항', `<input id="cf-note" type="text" maxlength="500" placeholder="예) 방문 전 전화 필수" value="${v('note')}">`)}
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="cf-save" onclick="saveCustomerForm()">${isNew ? '추가하기' : '저장하기'}</button>
+      <button class="btn gray" onclick="AD.custEdit=null;render()">닫기</button>
+    </div>
+  </div>`;
+}
+async function saveCustomerForm() {
+  const g = k => document.getElementById('cf-' + k).value;
+  const rec = {
+    name: g('name').trim(), phone: digits(g('phone')), address: g('address').trim(), region: g('region'),
+    lastInspection: g('lastInspection'), installDate: g('installDate'),
+    guardianName: g('guardianName').trim(), guardianPhone: digits(g('guardianPhone')),
+    model: g('model').trim(), serial: g('serial').trim(), rxExpiry: g('rxExpiry'), note: g('note').trim(),
+  };
+  const badPhone = p => p.length < 10 || p.length > 11;
+  if (!rec.name) return toast('환자 이름을 입력하세요');
+  if (badPhone(rec.phone)) return toast('휴대폰 번호를 확인하세요');
+  if (!rec.address) return toast('주소를 입력하세요');
+  if (!rec.lastInspection) return toast('마지막 점검일을 입력하세요');
+  if (rec.guardianPhone && badPhone(rec.guardianPhone)) return toast('보호자 휴대폰 번호를 확인하세요');
+  if (rec.guardianPhone && rec.guardianPhone === rec.phone) return toast('보호자 번호가 환자 번호와 같아요');
+  if (!rec.region) rec.region = guessRegion(rec.address);
+  const isNew = AD.custEdit === 'new';
+  const dup = db.customers.find(c => c.phone === rec.phone && c.id !== AD.custEdit);
+  if (dup) return toast(`이미 등록된 휴대폰 번호예요 (${dup.name})`);
+
+  const btn = document.getElementById('cf-save'); btn.disabled = true;
+  let c;
+  if (isNew) {
+    c = { id: newId(), history: [rec.lastInspection], ...rec };
+    if (!(await admWrite(() => Remote.insertCustomer(c)))) { btn.disabled = false; return; }
+    db.customers.push(c);
+  } else {
+    c = Biz.customer(AD.custEdit);
+    const history = (c.history || []).includes(rec.lastInspection) ? (c.history || []) : [...(c.history || []), rec.lastInspection];
+    const next = { ...rec, history };
+    if (!(await admWrite(() => Remote.updateCustomer(c.id, next)))) { btn.disabled = false; return; }
+    Object.assign(c, next);
+  }
+  saveDB(); AD.custEdit = null;
+  toast(isNew ? `${c.name} 님을 추가했어요` : '저장했어요');
+  if (!rec.region) toast('주소로 권역을 알 수 없어요. 권역을 직접 골라 주세요');
+  render();
+}
+
+async function setRegion(id, r) {
+  if (!(await admWrite(() => Remote.updateCustomer(id, { region: r })))) return render();
+  Biz.customer(id).region = r; saveDB(); toast('권역을 바꿨어요');
+}
+async function delCustomer(id) {
   const c = Biz.customer(id);
   if (!confirm(`${c.name} 고객을 삭제할까요? 예약 기록도 함께 삭제돼요.`)) return;
+  if (!(await admWrite(() => Remote.deleteCustomer(id)))) return;
   db.customers = db.customers.filter(x => x.id !== id);
   db.reservations = db.reservations.filter(r => r.customerId !== id);
+  if (AD.custEdit === id) AD.custEdit = null;
   saveDB(); render();
 }
 
@@ -439,7 +601,7 @@ function uploadCustomers(input) {
   };
   isCSV ? rd.readAsText(f, 'utf-8') : rd.readAsArrayBuffer(f);
 }
-function importRows(rows) {
+async function importRows(rows) {
   if (rows.length < 2) return showUp('데이터가 없어요.', 'red');
   const header = rows[0].map(h => String(h).replace(/\s/g, ''));
   const idx = {};
@@ -448,6 +610,9 @@ function importRows(rows) {
   if (missing.length) return showUp(`필수 칸이 없어요: ${missing.join(', ')}`, 'red');
 
   let added = 0, updated = 0; const errors = [];
+  // 바뀐 고객을 먼저 복사본에 모은 뒤, (Supabase면) 한꺼번에 저장하고 화면에 반영
+  const work = new Map();   // phone → 저장할 고객 (기존 고객은 복사본)
+  const findByPhone = p => work.get(p) || db.customers.find(c => c.phone === p);
   rows.slice(1).forEach((r, i) => {
     const get = k => (idx[k] >= 0 ? r[idx[k]] : '');
     const rec = {
@@ -459,16 +624,35 @@ function importRows(rows) {
     const line = i + 2;
     if (!rec.name || rec.phone.length < 10 || !rec.address) { errors.push(`${line}행: 이름·휴대폰·주소를 확인하세요`); return; }
     if (!rec.lastInspection) { errors.push(`${line}행 (${rec.name}): 마지막 점검일 형식을 확인하세요`); return; }
+    if (rec.phone.length > 11) { errors.push(`${line}행 (${rec.name}): 휴대폰 번호 자릿수를 확인하세요`); return; }
+    if (rec.name.length > 30 || rec.address.length > 200) { errors.push(`${line}행: 이름(30자)·주소(200자)가 너무 길어요`); return; }
+    rec.guardianName = rec.guardianName.slice(0, 30); rec.model = rec.model.slice(0, 50);
+    rec.serial = rec.serial.slice(0, 50); rec.note = rec.note.slice(0, 500);
     if (!REGIONS.includes(rec.region)) rec.region = guessRegion(rec.address);
     if (!rec.region) errors.push(`${line}행 (${rec.name}): 권역을 알 수 없어 '미지정'으로 등록했어요`);
-    const ex = db.customers.find(c => c.phone === rec.phone);
-    if (ex) {
-      Object.keys(rec).forEach(k => { if (rec[k] !== '' || COLS.find(c => c[0] === k)[2]) ex[k] = rec[k]; });
-      ex.history = ex.history || []; if (!ex.history.includes(rec.lastInspection)) ex.history.push(rec.lastInspection);
-      updated++;
-    } else {
-      db.customers.push({ id: uid(), history: [rec.lastInspection], ...rec }); added++;
+    if (rec.guardianPhone && rec.guardianPhone.length !== 10 && rec.guardianPhone.length !== 11) {
+      errors.push(`${line}행 (${rec.name}): 보호자 휴대폰을 확인하세요 (비워서 등록했어요)`); rec.guardianPhone = '';
     }
+    const found = findByPhone(rec.phone);
+    if (found) {
+      const ex = work.get(rec.phone) || { ...found, history: [...(found.history || [])] };
+      Object.keys(rec).forEach(k => { if (rec[k] !== '' || COLS.find(c => c[0] === k)[2]) ex[k] = rec[k]; });
+      if (!ex.history.includes(rec.lastInspection)) ex.history.push(rec.lastInspection);
+      if (!work.has(rec.phone) && db.customers.includes(found)) updated++;
+      work.set(rec.phone, ex);
+    } else {
+      work.set(rec.phone, { id: newId(), history: [rec.lastInspection], ...rec }); added++;
+    }
+  });
+  const list = [...work.values()];
+  if (Remote.on && list.length) {
+    showUp(`${list.length}명 저장 중…`, 'blue');
+    try { await Remote.upsertCustomers(list); }
+    catch (e) { return showUp(`저장하지 못했어요: ${esc(dbErrText(e))}<br>아무것도 바뀌지 않았을 수 있어요. 파일을 확인한 뒤 다시 올려 주세요.`, 'red'); }
+  }
+  list.forEach(c => {
+    const i = db.customers.findIndex(x => x.id === c.id);
+    if (i >= 0) db.customers[i] = c; else db.customers.push(c);
   });
   saveDB(); render();
   showUp(`추가 ${added}명 · 수정 ${updated}명${errors.length ? `<br><br><strong>확인 필요 ${errors.length}건</strong><br>${errors.map(esc).join('<br>')}` : ''}`, errors.length ? 'amber' : 'green');
@@ -521,19 +705,21 @@ function admSet() {
       </div>
     </div>
     <button class="btn" style="max-width:320px" onclick="saveSettings()">설정 저장</button>
-    <div class="card amber" style="margin-top:30px">
+    ${Remote.on ? '' : `<div class="card amber" style="margin-top:30px">
       <h3 style="margin-top:0">시제품 데이터 초기화</h3>
       <p class="small">모든 고객·예약·접수 기록을 지우고 예시 데이터로 되돌려요.</p>
       <button class="btn sm red" onclick="if(confirm('정말 초기화할까요?')){resetDB();toast('초기화했어요');render()}">예시 데이터로 초기화</button>
-    </div>`;
+    </div>`}`;
 }
-function saveSettings() {
-  const s = db.settings;
+async function saveSettings() {
+  const s = JSON.parse(JSON.stringify(db.settings));
   document.querySelectorAll('select.rd').forEach(el => { s.regionDays[el.dataset.region] = el.value === '' ? '' : Number(el.value); });
-  s.capacity.am = Math.max(0, Number(document.getElementById('cap-am').value) || 0);
-  s.capacity.pm = Math.max(0, Number(document.getElementById('cap-pm').value) || 0);
+  s.capacity.am = Math.min(50, Math.max(0, Number(document.getElementById('cap-am').value) || 0));
+  s.capacity.pm = Math.min(50, Math.max(0, Number(document.getElementById('cap-pm').value) || 0));
   s.cycleMonths = Number(document.getElementById('cyc').value);
   s.bookAheadDays = Number(document.getElementById('ahead').value);
+  if (!(await admWrite(() => Remote.saveSettings(s)))) return;
+  db.settings = s;
   saveDB(); toast('설정을 저장했어요'); render();
 }
 
