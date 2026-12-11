@@ -71,6 +71,7 @@ function pageHome() {
   let greet = '';
   if (pts.length) {
     greet = `<div class="card greet">
+     <div class="greet-info">
       <p><strong>${esc(Session.displayName())}</strong> 님, 안녕하세요.</p>
       ${pts.map(c => {
         const r = Biz.activeReservation(c.id), due = Biz.nextDue(c);
@@ -83,6 +84,11 @@ function pageHome() {
                <span class="badge ${late ? 'red' : 'amber'}">${ddayText(due)}</span>`}
         </div>`;
       }).join('')}
+     </div>
+      <div class="greet-actions">
+        <a class="btn line" href="#/mypage">내 기기·예약 내역 보기</a>
+        <button class="btn gray" onclick="logout()">로그아웃</button>
+      </div>
     </div>`;
   }
 
@@ -104,12 +110,9 @@ function pageHome() {
     ${greet}
     <h2 class="home-q">무엇을 도와드릴까요?</h2>
     <div class="big-menu">${homeMenuHTML()}</div>
-    <div class="home-actions">
-    ${pts.length
-      ? `<a class="btn line" href="#/mypage">내 기기·예약 내역 보기</a>
-         <button class="btn gray" onclick="logout()">로그아웃</button>`
-      : `<a class="btn line" href="#/login">이미 사용 중이세요? 로그인</a>`}
-    </div>
+    ${pts.length ? '' : `<div class="home-actions">
+      <a class="btn line" href="#/login">이미 사용 중이세요? 로그인</a>
+    </div>`}
     <div class="info-row">
       <a class="info-item info-call" href="tel:${APP.phoneTel}" aria-label="24시간 전화 상담 ${APP.phone} 전화 걸기"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></a>
       ${APP.kakaoChat

@@ -67,14 +67,22 @@ function menuNavKey(link) {
 }
 function menuTarget(link) { return /^https?:\/\//.test(link) ? ' target="_blank" rel="noopener"' : ''; }
 
+// 로그인했을 때만 보이는 메뉴 (#/mypage = 내 정보)
+const LOGIN_ONLY_NAV = ['mypage'];
+
 /* 상단 메뉴 그리기 */
 function renderTopnav() {
   const nav = document.getElementById('topnav');
   if (!nav) return;
-  nav.innerHTML = Menus.of('top').map(m => {
+  const loggedIn = !!Session.phone();
+  nav.innerHTML = Menus.of('top')
+    .filter(m => loggedIn || !LOGIN_ONLY_NAV.includes(menuNavKey(menuLink(m.link))))
+    .map(m => {
     const link = menuLink(m.link);
     return `<a href="${esc(link)}" data-nav="${esc(menuNavKey(link))}"${menuTarget(link)}>${esc(m.title)}</a>`;
-  }).join('');
+  }).join('')
+  // 로그인하지 않았을 때만 맨 끝에 '로그인' 표시
+  + (loggedIn ? '' : `<a href="#/login" data-nav="login">로그인</a>`);
 }
 
 /* 홈 "무엇을 도와드릴까요?" 메뉴 카드 그리기 */

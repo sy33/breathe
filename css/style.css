@@ -195,7 +195,15 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
   background: var(--white); border: 1px solid var(--line); border-radius: var(--r);
   padding: 20px; margin: 12px 0; box-shadow: var(--shadow);
 }
-.card.greet { border-left: 4px solid var(--blue); }
+/* 인사 카드: 테두리는 홈 메뉴 카드(.big-btn)와 같게, 버튼은 오른쪽 (좁은 화면에서는 아래로) */
+.card.greet {
+  border-radius: 18px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+}
+.card.greet > .greet-info { flex: 1 1 260px; }
+.card.greet > .greet-info > p:first-child { margin-top: 0; }
+.card.greet > .greet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.card.greet > .greet-actions .btn { width: auto; margin: 0; min-height: 48px; font-size: 16px; padding: 10px 16px; }
 .card.urgent { background: var(--white); border: 1.5px solid var(--red-b); box-shadow: none; }
 .urgent-title { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 800; color: var(--red-d); margin-top: 0; }
 .card.blue { background: var(--mist); border-color: var(--sky); box-shadow: none; }
@@ -515,7 +523,7 @@ a.product:hover .product-name { color: var(--blue); }
   .product-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 1000px) {
-  .product-grid { grid-template-columns: repeat(3, 1fr); align-items: start; }
+  .product-grid { grid-template-columns: repeat(3, 1fr); align-items: stretch; }   /* 설명 줄 수가 달라도 카드 높이 같게 */
 }
 
 /* =========================================================
@@ -683,8 +691,6 @@ body.admin .menu-btn, body.admin .topnav { display: none; }
   .big-btn strong { font-size: 1.5rem; }
   .big-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
   .home-actions { max-width: 760px; margin: 8px auto 0; }
-  .card.greet { display: flex; flex-wrap: wrap; gap: 8px 40px; align-items: baseline; }
-  .card.greet > p:first-child { flex-basis: 100%; }
   .info-row { margin-top: 36px; }
   .info-item { flex-direction: row; align-items: center; }
   footer.foot { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
