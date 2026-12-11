@@ -99,7 +99,7 @@ function pageHome() {
       <div class="hero-photo">
         <video class="hero-video" ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'autoplay'} muted loop playsinline preload="auto"
           poster="images/main-hero.jpg?v=2" aria-hidden="true" disablepictureinpicture>
-          <source src="images/main-hero.mp4?v=1" type="video/mp4">
+          <source src="images/main-hero.mp4?v=2" type="video/mp4">
         </video>
       </div>
       <div class="hero-inner">
