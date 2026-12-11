@@ -217,54 +217,52 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
    메인 화면 (첫 화면)
    ========================================================= */
 .page.is-home { max-width: none; padding: 0; }  /* 메인 배경만 화면 끝까지, 안쪽은 .hero-inner · .home-body 가 같은 틀 사용 */
-.hero { position: relative; background: var(--white); overflow: hidden; }
-
-/* 메인 사진 (images/main-hero.jpg) — 모든 화면에서 PC와 같은 구성
-   사진을 꽉 채우고, 글자는 왼쪽(창가·테이블 쪽), 제품은 오른쪽.
-   왼쪽→오른쪽 흰 그라데이션으로 글자가 잘 읽히게 */
+/* 메인 영상 (images/main-hero.mp4, 뜨기 전 정지 이미지 images/main-hero.jpg)
+   영상을 꽉 채우고 글은 왼쪽 가운데, 기기는 오른쪽. 왼쪽→오른쪽 흰 그라데이션으로 글이 잘 읽히게
+   휴대폰 값은 design/메인화면-시안.html 의 @media (max-width: 760px) 와 같음 (높이 440px) */
+.hero { position: relative; background: var(--mist); overflow: hidden; }
 .hero-photo { position: absolute; inset: 0; }
-.hero-photo img {
+.hero-video {
   width: 100%; height: 100%; display: block;
-  object-fit: cover; object-position: 58% 50%;   /* 휴대폰: 왼쪽 테이블 + 오른쪽 제품이 함께 보이게 */
+  object-fit: cover; object-position: 64% center;
 }
 .hero-photo::after { /* 왼쪽(글자 쪽)을 밝게 눌러 잘 읽히게 */
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(90deg, var(--hero-fade) 0%, var(--hero-fade-mid) 45%, var(--hero-fade-end) 68%);
+  background: linear-gradient(90deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 42%, rgba(255,255,255,0) 60%);
 }
 .hero-inner {
   position: relative;
-  min-height: 480px; padding-top: 32px; padding-bottom: 32px;
+  min-height: 440px; padding: 0 20px;
   display: flex; flex-direction: column; justify-content: center;
 }
-.hero-text { display: flex; flex-direction: column; gap: 14px; max-width: 55%; }
+.hero-text { display: flex; flex-direction: column; gap: 14px; }
+.hero-text > * { max-width: 200px; }
 .hero-title {
-  margin: 0; font-size: 26px; line-height: 1.3; font-weight: 800;
+  margin: 0; font-size: 28px; line-height: 1.3; font-weight: 800;
   color: var(--navy); letter-spacing: -0.02em;
 }
 .hero-sub { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text); }
-.hero-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; }
-.hero-actions .btn { /* 휴대폰: 작은 버튼 (누르기 쉬운 최소 높이 46px 유지) */
-  width: auto; min-width: 140px; min-height: 46px; margin: 0; padding: 0 18px;
-  font-size: 15px; border-radius: 10px; white-space: nowrap;
-}
-@media (max-width: 380px) {
-  .hero-title { font-size: 24px; }
+.hero-actions { display: flex; flex-direction: column; align-items: stretch; width: 170px; gap: 10px; }
+.hero-actions .btn {
+  width: auto; min-height: 48px; height: 48px; margin: 0; padding: 0 16px;
+  font-size: 16px; border-radius: 12px; white-space: nowrap;
 }
 
 @media (min-width: 760px) {
-  .hero-photo img { object-position: 70% 50%; }
+  .hero-video { object-position: 65% center; }
   .hero-photo::after {
     background: linear-gradient(90deg, var(--hero-fade) 0%, var(--hero-fade-mid) 38%, var(--hero-fade-end) 62%);
   }
-  .hero-inner { min-height: 520px; padding-top: 72px; padding-bottom: 72px; }
+  .hero-inner { min-height: 520px; padding: 72px var(--gutter); }
   .hero-text { gap: 22px; max-width: 440px; }
+  .hero-text > * { max-width: none; }
   .hero-title { font-size: 44px; }
   .hero-sub { font-size: 18px; }
-  .hero-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
-  .hero-actions .btn { width: auto; min-width: 0; min-height: 56px; flex: none; padding: 0 28px; font-size: 18px; border-radius: 12px; }
+  .hero-actions { flex-direction: row; flex-wrap: wrap; align-items: center; width: auto; gap: 12px; }
+  .hero-actions .btn { width: auto; min-width: 0; min-height: 56px; height: 56px; flex: none; padding: 0 28px; font-size: 18px; border-radius: 12px; }
 }
 @media (min-width: 1000px) {
-  .hero-inner { min-height: 600px; }
+  .hero-inner { min-height: 612px; }   /* 디자인 가이드: PC 높이 612px */
   .hero-title { font-size: 52px; }
 }
 

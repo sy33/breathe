@@ -94,7 +94,14 @@ function pageHome() {
 
   return `
     <section class="hero">
-      <div class="hero-photo"><img src="images/main-hero.jpg?v=2" alt="햇살이 드는 거실에 놓인 가정용 산소발생기" fetchpriority="high"></div>
+      <!-- 메인 영상: 소리 없이 자동 재생·무한 반복, 뜨기 전에는 정지 이미지(poster).
+           '움직임 줄이기' 설정 사용자에게는 자동 재생하지 않고 정지 이미지만 보여줌 -->
+      <div class="hero-photo">
+        <video class="hero-video" ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'autoplay'} muted loop playsinline preload="auto"
+          poster="images/main-hero.jpg?v=2" aria-hidden="true" disablepictureinpicture>
+          <source src="images/main-hero.mp4?v=1" type="video/mp4">
+        </video>
+      </div>
       <div class="hero-inner">
         <div class="hero-text">
           <h1 class="hero-title">편안한 숨<br>건강한 일상을<br>이어드립니다</h1>
