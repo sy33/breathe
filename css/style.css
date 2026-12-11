@@ -37,8 +37,10 @@
   --info-bg: #FFFCFC;      /* 서비스 안내 박스 배경 (24시간 상담·서비스 지역·정기 방문) */
 
   /* ----- 포인트 색 ----- */
-  --teal: #10A8AD;        /* 상단 24시 연결 버튼, 고객센터 전화하기 버튼 */
-  --teal-d: #0C8B8F;      /* 위 두 버튼 누름/호버 */
+  --teal: #10A8AD;        /* 고객센터 전화하기 버튼 */
+  --teal-d: #0C8B8F;      /* 전화하기 버튼 누름/호버 */
+  --kakao: #FEE500;       /* 카카오톡 상담 (카카오 공식 노란색) */
+  --kakao-text: #191919;  /* 카카오 노란색 위 아이콘·글자 */
   --gray-d: #E1E6EC;      /* 회색 버튼 호버 */
   --disabled: #C9D1DA;    /* 누를 수 없는 버튼 */
 
@@ -126,19 +128,6 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
 }
 .brand .logo { width: 32px; height: 32px; flex-shrink: 0; }
 
-/* 24시 연결 전화 버튼 (항상 보임) */
-.sos {
-  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
-  height: 44px; padding: 0 18px; border-radius: 22px;
-  background: var(--teal); color: var(--white); text-decoration: none;
-  font-size: 16px; font-weight: 700; white-space: nowrap;
-}
-.sos:hover, .sos:active { background: var(--teal-d); }
-.sos svg.i { width: 18px; height: 18px; }
-/* 카카오톡 상담 버튼 (카카오 공식 노란색) */
-.sos.kakao { background: #FEE500; color: #191919; }
-.sos.kakao:hover, .sos.kakao:active { background: #F5DC00; }
-.sos.kakao svg.i { width: 20px; height: 20px; }
 
 /* 햄버거 버튼 (휴대폰·태블릿) */
 .menu-btn {
@@ -175,7 +164,7 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
   .menu-btn { display: none; }
   .topnav, .topbar.open .topnav {
     display: flex; align-items: center; gap: 28px;
-    position: static; padding: 0; margin-right: 12px;
+    position: static; padding: 0;
     background: none; border: 0; box-shadow: none;
   }
   .topnav a {
@@ -191,7 +180,6 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
 @media (max-width: 380px) {
   .topbar-in { gap: 6px; }
   .brand { font-size: 18px; gap: 8px; }
-  .sos { padding: 0 14px; }
 }
 
 /* =========================================================
@@ -217,42 +205,51 @@ svg.i { width: 1.2em; height: 1.2em; flex-shrink: 0; fill: none; stroke: current
    메인 화면 (첫 화면)
    ========================================================= */
 .page.is-home { max-width: none; padding: 0; }  /* 메인 배경만 화면 끝까지, 안쪽은 .hero-inner · .home-body 가 같은 틀 사용 */
-.hero { position: relative; background: var(--mist); overflow: hidden; }
+.hero { position: relative; background: var(--white); overflow: hidden; }
 
-/* 메인 사진 (images/main-hero.jpg)
-   휴대폰: 글 위에 사진을 따로 보여 줌 / 태블릿·PC: 사진을 배경으로 깔고 왼쪽 테이블 쪽에 글자 */
-.hero-photo { aspect-ratio: 16 / 10; }
-.hero-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 70% 50%; }
+/* 메인 사진 (images/main-hero.jpg) — 모든 화면에서 PC와 같은 구성
+   사진을 꽉 채우고, 글자는 왼쪽(창가·테이블 쪽), 제품은 오른쪽.
+   왼쪽→오른쪽 흰 그라데이션으로 글자가 잘 읽히게 */
+.hero-photo { position: absolute; inset: 0; }
+.hero-photo img {
+  width: 100%; height: 100%; display: block;
+  object-fit: cover; object-position: 58% 50%;   /* 휴대폰: 왼쪽 테이블 + 오른쪽 제품이 함께 보이게 */
+}
+.hero-photo::after { /* 왼쪽(글자 쪽)을 밝게 눌러 잘 읽히게 */
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--hero-fade) 0%, var(--hero-fade-mid) 45%, var(--hero-fade-end) 68%);
+}
 .hero-inner {
   position: relative;
-  padding-top: 28px; padding-bottom: 40px;
-  display: flex; flex-direction: column;
+  min-height: 480px; padding-top: 32px; padding-bottom: 32px;
+  display: flex; flex-direction: column; justify-content: center;
 }
-.hero-text { display: flex; flex-direction: column; gap: 18px; max-width: 520px; }
-.hero-badge {
-  align-self: flex-start; padding: 6px 14px; border-radius: 16px;
-  background: var(--sky); color: var(--navy); font-size: 14px; font-weight: 700;
-}
+.hero-text { display: flex; flex-direction: column; gap: 14px; max-width: 55%; }
 .hero-title {
-  margin: 0; font-size: 30px; line-height: 1.3; font-weight: 800;
+  margin: 0; font-size: 26px; line-height: 1.3; font-weight: 800;
   color: var(--navy); letter-spacing: -0.02em;
 }
-.hero-sub { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-sub); }
-.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
-.hero-actions .btn { flex: 1; width: auto; margin: 0; padding: 0 20px; white-space: nowrap; }
+.hero-sub { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+.hero-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; }
+.hero-actions .btn { /* 휴대폰: 작은 버튼 (누르기 쉬운 최소 높이 46px 유지) */
+  width: auto; min-width: 140px; min-height: 46px; margin: 0; padding: 0 18px;
+  font-size: 15px; border-radius: 10px; white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .hero-title { font-size: 24px; }
+}
 
 @media (min-width: 760px) {
-  .hero { background: var(--white); }
-  .hero-photo { position: absolute; inset: 0; aspect-ratio: auto; }
-  .hero-photo::after { /* 왼쪽(창가·테이블 쪽)을 밝게 눌러 글자가 잘 읽히게 */
-    content: ''; position: absolute; inset: 0;
+  .hero-photo img { object-position: 70% 50%; }
+  .hero-photo::after {
     background: linear-gradient(90deg, var(--hero-fade) 0%, var(--hero-fade-mid) 38%, var(--hero-fade-end) 62%);
   }
-  .hero-inner { min-height: 520px; justify-content: center; padding-top: 72px; padding-bottom: 72px; }
+  .hero-inner { min-height: 520px; padding-top: 72px; padding-bottom: 72px; }
   .hero-text { gap: 22px; max-width: 440px; }
   .hero-title { font-size: 44px; }
-  .hero-sub { font-size: 18px; color: var(--text); }
-  .hero-actions .btn { flex: none; padding: 0 28px; }
+  .hero-sub { font-size: 18px; }
+  .hero-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+  .hero-actions .btn { width: auto; min-width: 0; min-height: 56px; flex: none; padding: 0 28px; font-size: 18px; border-radius: 12px; }
 }
 @media (min-width: 1000px) {
   .hero-inner { min-height: 600px; }
@@ -521,7 +518,7 @@ a.product:hover .product-name { color: var(--blue); }
    관리자
    ========================================================= */
 body.admin { font-size: 16px; }
-body.admin .sos, body.admin .menu-btn, body.admin .topnav { display: none; }
+body.admin .menu-btn, body.admin .topnav { display: none; }
 .adm-table { width: 100%; border-collapse: collapse; background: var(--white); font-size: .9rem; }
 .adm-table th, .adm-table td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
 .adm-table th { background: var(--mist); color: var(--navy); font-weight: 700; white-space: nowrap; }
@@ -578,3 +575,7 @@ body.admin .sos, body.admin .menu-btn, body.admin .topnav { display: none; }
 a.info-item { text-decoration: none; color: inherit; }
 a.info-call:hover { border-color: var(--navy); }
 a.info-call p { font-weight: 700; color: var(--navy); }
+/* 메인 하단 카카오톡 상담 박스 */
+a.info-kakao:hover { border-color: var(--kakao-text); }
+.info-kakao .info-ico { background: var(--kakao); color: var(--kakao-text); }
+.info-kakao p { font-weight: 700; color: var(--navy); }

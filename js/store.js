@@ -7,8 +7,8 @@ const APP = {
   name: '숨케어',        // 회사/서비스 이름 (변경 필요)
   phone: '1588-0000',           // 24시간 대표 전화 (변경 필요)
   phoneTel: '15880000',
-  // 상단 버튼: 카카오톡 채널 1:1 채팅 주소 (채널 URL 끝에 /chat)
-  // 예) 'https://pf.kakao.com/_AbCdE/chat'   ※ 비워두면 상단 버튼이 전화로 연결됩니다
+  // 메인 하단 '카카오톡 상담' 박스: 카카오톡 채널 1:1 채팅 주소 (채널 URL 끝에 /chat)
+  // 예) 'https://pf.kakao.com/_AbCdE/chat'   ※ 비워두면 그 자리에 '서비스 지역' 박스가 나옵니다
   kakaoChat: 'https://pf.kakao.com/_AbCdE/chat',
   adminPin: '0000',             // 시제품용 관리자 비밀번호
 };

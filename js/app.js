@@ -9,6 +9,7 @@ const ICON = {
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2"/>',
   box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>',
+  kakao: '<path fill="currentColor" stroke="none" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.67 6.77-.2.74-.74 2.7-.85 3.11-.13.52.19.51.4.37.17-.11 2.64-1.79 3.71-2.52.68.1 1.37.15 2.07.15 5.52 0 10-3.58 10-8S17.52 3 12 3z"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>',
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
@@ -89,7 +90,6 @@ function pageHome() {
       <div class="hero-photo"><img src="images/main-hero.jpg" alt="햇살이 드는 거실에 놓인 가정용 산소발생기" fetchpriority="high"></div>
       <div class="hero-inner">
         <div class="hero-text">
-          <span class="hero-badge">대구 · 경북 · 경남 · 부산 방문 서비스</span>
           <h1 class="hero-title">편안한 숨<br>건강한 일상을<br>이어드립니다</h1>
           <p class="hero-sub">가정용 산소발생기를 온라인에서 간편하게 사용하세요.</p>
           <div class="hero-actions">
@@ -111,7 +111,9 @@ function pageHome() {
     </div>
     <div class="info-row">
       <a class="info-item info-call" href="tel:${APP.phoneTel}" aria-label="24시간 전화 상담 ${APP.phone} 전화 걸기"><span class="info-ico">${ic('phone')}</span><div><strong>24시간 전화 상담</strong><p>${APP.phone}</p></div></a>
-      <div class="info-item"><span class="info-ico">${ic('pin')}</span><div><strong>서비스 지역</strong><p>대구 · 경북 · 경남 · 부산</p></div></div>
+      ${APP.kakaoChat
+        ? `<a class="info-item info-kakao" href="${APP.kakaoChat}" target="_blank" rel="noopener" aria-label="카카오톡 1:1 상담 열기 (새 창)"><span class="info-ico">${ic('kakao')}</span><div><strong>카카오톡 상담</strong><p>채팅으로 편하게 물어보세요</p></div></a>`
+        : `<div class="info-item"><span class="info-ico">${ic('pin')}</span><div><strong>서비스 지역</strong><p>대구 · 경북 · 경남 · 부산</p></div></div>`}
       <div class="info-item"><span class="info-ico">${ic('clock')}</span><div><strong>정기 방문 점검</strong><p>${db.settings.cycleMonths}~4개월마다 댁으로 방문</p></div></div>
     </div>
     <footer class="foot">
@@ -729,20 +731,6 @@ window.addEventListener('hashchange', () => {
   if (route !== 'login') { LS.step = 'phone'; }
   render();
 });
-/* 상단 버튼: 카카오톡 채널 주소가 있으면 카카오톡 상담, 없으면 전화 연결 */
-(function setupTopContact() {
-  const btn = document.getElementById('sos');
-  if (APP.kakaoChat) {
-    btn.href = APP.kakaoChat;
-    btn.target = '_blank';
-    btn.rel = 'noopener';
-    btn.classList.add('kakao');
-    btn.setAttribute('aria-label', '카카오톡 1:1 상담 열기');
-    btn.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 3C6.48 3 2 6.58 2 11c0 2.85 1.86 5.35 4.67 6.77-.2.74-.74 2.7-.85 3.11-.13.52.19.51.4.37.17-.11 2.64-1.79 3.71-2.52.68.1 1.37.15 2.07.15 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>카카오톡 상담`;
-  } else {
-    btn.href = `tel:${APP.phoneTel}`;
-  }
-})();
 
 /* ---------- 휴대폰 햄버거 메뉴 ---------- */
 function setMenu(open) {
