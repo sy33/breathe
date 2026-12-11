@@ -413,7 +413,7 @@ const PRODUCTS = [
     id: 'krober',
     name: '크로버 02-4.0 Premium',
     maker: '독일 Kröber 의료용 산소발생기',
-    img: 'images/img02.jpg', fit: 'contain',
+    img: 'images/img02.jpg?v=2', fit: 'contain',   // ?v= : 사진을 바꾸면 숫자를 올려야 예전 사진이 안 보여요
     alt: '크로버 02-4.0 Premium 산소발생기 사진',
     points: ['31dB 조용한 소음', '디지털 표시창', '바퀴 달린 이동형'],
     spec: [
@@ -429,7 +429,7 @@ const PRODUCTS = [
     id: 'philips',
     name: '필립스 가정용 산소발생기',
     maker: 'Philips',
-    img: 'images/img01.jpg', fit: 'photo',
+    img: 'images/img01.jpg?v=2', fit: 'contain',   // ?v= : 사진을 바꾸면 숫자를 올려야 예전 사진이 안 보여요
     alt: '필립스 가정용 산소발생기 사진',
     points: ['손잡이 일체형', '디지털 표시창', '바퀴 달린 이동형'],
     spec: null,
@@ -438,7 +438,7 @@ const PRODUCTS = [
     id: 'compact',
     name: '가정용 산소발생기 (소형)',
     maker: '',
-    img: 'images/img03.png', fit: 'contain',
+    img: 'images/img03.jpg', fit: 'contain',
     alt: '소형 가정용 산소발생기 사진',
     points: ['조작부 일체형', '바퀴 달린 이동형'],
     spec: null,
