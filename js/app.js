@@ -95,7 +95,7 @@ function pageHome() {
           <p class="hero-sub">가정용 산소발생기를 온라인에서 간편하게 사용하세요.</p>
           <div class="hero-actions">
             <a class="btn" href="#/reserve">점검 예약하기</a>
-            <a class="btn line" href="#/products">제품 소개</a>
+            <a class="btn line" href="#/products">제품 보기</a>
           </div>
         </div>
       </div>
@@ -450,11 +450,119 @@ const productSpec = p => p.spec
   : `<p class="product-nospec">자세한 사양은 상담 때 안내해 드려요.</p>`;
 const productPoints = p => `<ul class="product-points">${p.points.map(t => `<li>${ic('check')}${esc(t)}</li>`).join('')}</ul>`;
 
-// #/products → 목록, #/products/<id> → 상세
+// #/products → 목록, #/products/<id> → 상세 (전용 상세페이지가 있는 제품은 PRODUCT_PAGES 사용)
 function pageProducts(params) {
   const p = PRODUCTS.find(x => x.id === params.get('id'));
-  return p ? productDetail(p) : productList();
+  if (!p) return productList();
+  return PRODUCT_PAGES[p.id] ? PRODUCT_PAGES[p.id](p) : productDetail(p);
 }
+
+/* ---------- 크로버 Krober4.0 전용 상세페이지 (design/product-detail.html) ----------
+   사진: images/krober/ */
+const KD_ICON = {
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  calcheck: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M9 15l2 2 4-4"/>',
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.2.4 3.6 2 4 4.5"/>',
+};
+const kdIc = name => `<svg class="kd-ic" viewBox="0 0 24 24" aria-hidden="true">${KD_ICON[name] || ICON[name]}</svg>`;
+const kdLogo = () => '<svg class="kd-logo" viewBox="0 0 64 64" aria-hidden="true"><circle class="logo-bg" cx="32" cy="32" r="32"/><rect class="logo-cross" x="27" y="14" width="10" height="36" rx="3"/><rect class="logo-cross" x="14" y="27" width="36" height="10" rx="3"/><circle class="logo-dot" cx="47" cy="17" r="5"/></svg>';
+
+function kroberDetail() {
+  const points = [
+    ['point-handle.jpg', '본체 윗부분의 손잡이', '손잡이로 간편하게<br>들고 옮겨요', '본체 위 손잡이를 잡고 방에서 방으로 쉽게 옮길 수 있어요.'],
+    ['point-humidifier.jpg', '눈금이 표시된 가습 물통', '가습 물통으로<br>촉촉한 산소를', '물통의 MAX·MIN 눈금 사이로 물을 채워 건조함을 덜어줘요.'],
+    ['point-wheels.jpg', '본체 아래 바퀴', '바퀴가 달려<br>밀어서 이동해요', '무겁게 들 필요 없이 바닥에서 부드럽게 밀어 옮겨요.'],
+  ];
+  const services = [
+    ['home', '방문 설치', '기사가 집으로 찾아가 설치하고 사용법을 알려드려요.'],
+    ['tool', '3~4개월 정기 점검', '점검 시기가 되면 알려드리고, 날짜는 직접 골라요.'],
+    ['clock', '24시간 긴급 전화', '기기에 이상이 생기면 밤에도 바로 연결돼요.'],
+    ['people', '보호자 대리 예약', '멀리 사는 자녀분도 점검 예약을 대신할 수 있어요.'],
+  ];
+  const steps = [
+    ['상담 신청', '온라인 또는 전화로 신청해요'], ['서류 확인', '처방전 등 필요 서류를 안내해요'],
+    ['방문 설치', '집에 설치하고 사용법을 알려드려요'], ['정기 점검', '3~4개월마다 찾아가 점검해요'],
+  ];
+  const spec = [
+    ['모델명', 'Krober4.0'],
+    ['산소 농도', '0.2~4 L/분에서 93% ± 3%<br>4~5 L/분에서 90% ± 3%'],
+    ['산소 유량', '최대 권장 유량 5 L/분'],
+    ['소음', '약 31 dB'],
+    ['크기', '535 × 203 × 520 mm<br><small>높이 × 너비 × 깊이, 바퀴 제외 기준</small>'],
+    ['무게', '약 16 kg'],
+    ['전원 / 소비전력', '220V / 280W'],
+  ];
+  const head = (eyebrow, title) => `<div class="kd-head"><span class="kd-eyebrow">${eyebrow}</span><h2>${title}</h2></div>`;
+  return `
+    <a class="back-link" href="#/products"><span class="flip">${ic('chev')}</span>제품 목록으로</a>
+    <div class="kd">
+
+      <section class="kd-hero">
+        <div class="kd-brand">${kdLogo()}숨케어 렌탈</div>
+        <p class="kd-kicker">가정용 의료 산소발생기</p>
+        <h1>숨 쉬는 매일,<br>집에서 편안하게</h1>
+        <p class="kd-lead">기기 대여부터 정기 방문 점검까지 한 번에 챙겨드려요</p>
+        <div class="kd-hero-photo"><img src="images/krober/product-main.jpg" alt="흰색 본체에 파란 측면, 가습 물통과 바퀴가 달린 가정용 산소발생기 Krober4.0"></div>
+        <div class="kd-chips">
+          <div class="kd-chip">${kdIc('shield')}건강보험 대여 지원</div>
+          <div class="kd-chip">${kdIc('calcheck')}3~4개월 정기 점검</div>
+          <div class="kd-chip">${kdIc('phone')}24시간 긴급 전화</div>
+        </div>
+      </section>
+
+      <section class="kd-sec">
+        ${head('PRODUCT POINT', '한눈에 보는 제품 포인트')}
+        ${points.map(([img, alt, title, desc], i) => `
+        <div class="kd-point${i % 2 ? ' reverse' : ''}">
+          <div class="kd-point-photo"><img src="images/krober/${img}" alt="${alt}" loading="lazy"></div>
+          <div class="kd-point-text"><span class="kd-badge">POINT 0${i + 1}</span><h3>${title}</h3><p>${desc}</p></div>
+        </div>`).join('')}
+      </section>
+
+      <section class="kd-sec navy">
+        ${head('RENTAL SERVICE', '기기만 빌려드리지 않아요<br>사용하는 내내 곁에 있어요')}
+        <div class="kd-services">
+          ${services.map(([icon, t, d]) => `<div class="kd-service">${kdIc(icon)}<strong>${t}</strong><span>${d}</span></div>`).join('')}
+        </div>
+      </section>
+
+      <section class="kd-sec light">
+        ${head('HEALTH INSURANCE', '건강보험 요양비로<br>대여 부담을 덜어요')}
+        <div class="kd-info">
+          <div class="kd-info-row"><span class="kd-info-label">지원 대상</span><span class="kd-info-value">산소치료 처방을 받고 건강보험 산소치료 급여대상자로 등록된 분</span></div>
+          <div class="kd-info-row"><span class="kd-info-label">공단 기준금액</span><div class="kd-prices"><div class="kd-price"><span>가정용</span><strong>월 12만원</strong></div><div class="kd-price"><span>휴대용</span><strong>월 20만원</strong></div></div></div>
+          <div class="kd-info-row"><span class="kd-info-label">본인 부담</span><div class="kd-prices"><div class="kd-price"><span>가정용</span><strong>월 12,000원</strong></div><div class="kd-price"><span>휴대용</span><strong>월 20,000원</strong></div></div></div>
+        </div>
+        <p class="kd-note">지원 조건과 금액은 국민건강보험공단 기준에 따라 달라질 수 있어요.<br>자세한 내용은 상담 시 안내해 드려요.</p>
+      </section>
+
+      <section class="kd-sec">
+        ${head('HOW TO START', '이렇게 시작해요')}
+        <div class="kd-steps">
+          ${steps.map(([t, d], i) => `<div class="kd-step"><span class="kd-step-num">${i + 1}</span><strong>${t}</strong><span>${d}</span></div>`).join('')}
+        </div>
+      </section>
+
+      <section class="kd-sec light">
+        ${head('SPECIFICATION', '제품 사양')}
+        <dl class="kd-spec">${spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      </section>
+
+      <section class="kd-cta">
+        ${kdLogo()}
+        <h2>처방전을 받으셨나요?<br>지금 상담을 신청하세요</h2>
+        <p>대구 · 경북 · 경남 · 부산 방문 서비스</p>
+        <div class="kd-cta-buttons">
+          <a class="kd-btn primary" href="#/consult">상담 신청하기</a>
+          <a class="kd-btn white" href="tel:${APP.phoneTel}">${ic('phone')}${APP.phone}</a>
+        </div>
+      </section>
+    </div>`;
+}
+const PRODUCT_PAGES = { krober: kroberDetail };
 
 function productList() {
   return `
@@ -621,6 +729,11 @@ function pageMyPage() {
   return `
     <h1>내 정보</h1>
     ${pts.length > 1 ? `<div class="tabs">${pts.map(p => `<button class="${p.id === c.id ? 'on' : ''}" onclick="MP.pid='${p.id}';MP.gEdit=false;render()">${esc(p.name)} 님</button>`).join('')}</div>` : ''}
+
+    <div class="card my-profile">
+      <p class="my-name"><strong>${esc(c.name)}</strong> 님</p>
+      <p class="muted small">${esc(fmtPhone(c.phone))}${isSelf ? '' : ` · 보호자 <strong>${esc(Session.displayName())}</strong> 님으로 로그인했어요`}</p>
+    </div>
 
     <div class="card blue">
       <p>다음 점검</p>

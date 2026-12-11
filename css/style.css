@@ -27,6 +27,10 @@
   /* ----- 장식 (글자에는 쓰지 않음) ----- */
   --deco: #8EC2F0;
 
+  /* ----- 남색 배경 섹션 (제품 상세페이지) ----- */
+  --navy-card: #16386B;   /* 남색 위 카드 */
+  --on-navy: #C9DBF0;     /* 남색 위 설명 글자 */
+
   /* ----- 메인 사진 위 글자 받침 (왼쪽 흰 그라데이션) ----- */
   --hero-fade: rgba(255, 255, 255, .92);
   --hero-fade-mid: rgba(255, 255, 255, .6);
@@ -536,6 +540,115 @@ body.admin .menu-btn, body.admin .topnav { display: none; }
 .inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .setting-grid { display: grid; grid-template-columns: 8em 1fr; gap: 10px; align-items: center; max-width: 480px; }
 .setting-grid input, .setting-grid select { min-height: 46px; font-size: 1rem; padding: 6px 10px; }
+/* =========================================================
+   크로버 Krober4.0 상세페이지 (#/products/krober, design/product-detail.html)
+   ========================================================= */
+.kd { max-width: 860px; margin: 8px auto 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+.kd img { display: block; max-width: 100%; }
+.kd h2 { margin: 0; font-size: 26px; line-height: 1.35; font-weight: 800; color: var(--navy); }
+.kd-ic { width: 32px; height: 32px; flex-shrink: 0; fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kd-logo { width: 28px; height: 28px; flex-shrink: 0; }
+
+.kd-hero { background: var(--mist); padding: 48px 20px 40px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.kd-brand { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--navy); }
+.kd-kicker { margin: 0; font-size: 16px; font-weight: 700; color: var(--blue); letter-spacing: .04em; }
+.kd-hero h1 { margin: 0; font-size: 32px; line-height: 1.3; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+.kd-lead { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-sub); }
+.kd-hero-photo { margin-top: 12px; width: 100%; max-width: 520px; aspect-ratio: 1; border-radius: 32px; background: var(--white); border: 1px solid var(--line); padding: 10px; }
+.kd-hero-photo img { width: 100%; height: 100%; object-fit: contain; }
+.kd-chips { margin-top: 12px; width: 100%; display: grid; grid-template-columns: 1fr; gap: 12px; }
+.kd-chip { padding: 18px 12px; border-radius: 16px; background: var(--white); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--navy); }
+
+.kd-sec { padding: 56px 20px; display: flex; flex-direction: column; gap: 32px; background: var(--white); }
+.kd-sec.light { background: var(--mist); }
+.kd-sec.navy { background: var(--navy); }
+.kd-head { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.kd-eyebrow { font-size: 15px; font-weight: 700; color: var(--blue); letter-spacing: .08em; }
+.kd-sec.navy .kd-eyebrow { color: var(--deco); }
+.kd-sec.navy h2 { color: var(--white); }
+
+.kd-point { display: flex; flex-direction: column; gap: 20px; }
+.kd-point-photo { width: 100%; aspect-ratio: 360 / 260; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); }
+.kd-point-photo img { width: 100%; height: 100%; object-fit: cover; }
+.kd-point-text { display: flex; flex-direction: column; gap: 12px; }
+.kd-badge { align-self: flex-start; padding: 5px 12px; border-radius: 14px; background: var(--sky); color: var(--navy); font-size: 14px; font-weight: 800; }
+.kd-point h3 { margin: 0; font-size: 24px; line-height: 1.4; font-weight: 800; color: var(--navy); }
+.kd-point p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-sub); }
+
+.kd-services { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.kd-service { padding: 24px; border-radius: 20px; background: var(--navy-card); display: flex; flex-direction: column; gap: 12px; }
+.kd-service .kd-ic { width: 36px; height: 36px; stroke: var(--deco); }
+.kd-service strong { font-size: 20px; font-weight: 800; color: var(--white); }
+.kd-service span { font-size: 17px; line-height: 1.55; color: var(--on-navy); }
+
+.kd-info { border-radius: 24px; background: var(--white); border: 1px solid var(--border); overflow: hidden; }
+.kd-info-row { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-bottom: 1px solid var(--line); }
+.kd-info-row:last-child { border-bottom: 0; }
+.kd-info-label { width: 120px; flex-shrink: 0; font-size: 17px; font-weight: 700; color: var(--blue); }
+.kd-info-value { font-size: 17px; line-height: 1.55; }
+.kd-prices { flex: 1; display: grid; grid-template-columns: 1fr; gap: 12px; }
+.kd-price { padding: 14px 18px; border-radius: 14px; background: var(--mist); border: 1px solid var(--sky); display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.kd-price span { font-size: 15px; font-weight: 700; color: var(--text-sub); }
+.kd-price strong { font-size: 18px; font-weight: 800; color: var(--navy); }
+.kd-note { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-muted); text-align: center; }
+
+.kd-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kd-step { padding: 24px 14px; border-radius: 20px; background: var(--mist); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.kd-step .kd-step-num { width: 40px; height: 40px; border-radius: 20px; background: var(--navy); color: var(--white); font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.kd-step:last-child .kd-step-num { background: var(--blue); }
+.kd-step strong { font-size: 18px; font-weight: 800; color: var(--navy); }
+.kd-step span { font-size: 15px; line-height: 1.5; color: var(--text-sub); }
+
+.kd-spec { margin: 0; border-top: 2px solid var(--navy); }
+.kd-spec div { display: flex; padding: 18px 8px; border-bottom: 1px solid var(--border); font-size: 17px; }
+.kd-spec dt { width: 120px; flex-shrink: 0; font-weight: 700; color: var(--navy); }
+.kd-spec dd { margin: 0; color: var(--text-sub); line-height: 1.6; }
+.kd-spec small { font-size: 15px; color: var(--text-muted); }
+
+.kd-cta { background: var(--navy); padding: 56px 20px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.kd-cta .kd-logo { width: 56px; height: 56px; }
+.kd-cta .logo-bg { fill: var(--white); }
+.kd-cta .logo-cross { fill: var(--navy); }
+.kd-cta .logo-dot { fill: var(--blue); }
+.kd-cta h2 { color: var(--white); font-size: 26px; line-height: 1.4; }
+.kd-cta p { margin: 0; font-size: 17px; color: var(--on-navy); }
+.kd-cta-buttons { margin-top: 8px; width: 100%; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.kd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 0 30px; border-radius: 14px; font-size: 19px; font-weight: 800; text-decoration: none; }
+.kd-btn .i { width: 20px; height: 20px; }
+.kd-btn.primary { background: var(--blue); color: var(--white); }
+.kd-btn.primary:hover { background: var(--blue-d); }
+.kd-btn.white { background: var(--white); color: var(--navy); }
+.kd-btn.white:hover { background: var(--sky); }
+
+@media (min-width: 760px) {
+  .kd h2 { font-size: 34px; }
+  .kd-hero { padding: 72px 56px 64px; gap: 20px; }
+  .kd-hero h1 { font-size: 44px; }
+  .kd-lead { font-size: 19px; }
+  .kd-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kd-chip { flex-direction: column; padding: 20px 12px; }
+  .kd-sec { padding: 88px 56px; gap: 40px; }
+  .kd-point { flex-direction: row; align-items: center; gap: 40px; }
+  .kd-point.reverse { flex-direction: row-reverse; }
+  .kd-point-photo { width: 360px; flex-shrink: 0; }
+  .kd-point h3 { font-size: 26px; }
+  .kd-point p { font-size: 18px; }
+  .kd-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kd-service { padding: 28px; }
+  .kd-info-row { flex-direction: row; align-items: center; gap: 24px; padding: 24px 32px; }
+  .kd-info-value { font-size: 18px; }
+  .kd-prices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kd-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kd-spec dt { width: 180px; }
+  .kd-cta { padding: 80px 56px; }
+  .kd-cta h2 { font-size: 32px; }
+  .kd-cta p { font-size: 18px; }
+  .kd-cta-buttons { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+}
+
+/* 내 정보 › 이름 */
+.my-profile .my-name { margin: 0 0 4px; font-size: 1.4rem; color: var(--navy); }
+.my-profile p:last-child { margin: 0; }
 /* 관리자 › 고객 한 명 추가/수정 */
 .cust-form { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
 .cust-form .lbl { margin-top: 12px; }
