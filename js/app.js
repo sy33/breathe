@@ -99,7 +99,9 @@ function pageHome() {
       <div class="hero-photo">
         <video class="hero-video" ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'autoplay'} muted loop playsinline preload="auto"
           poster="images/main-hero.jpg?v=2" aria-hidden="true" disablepictureinpicture>
-          <source src="images/main-hero.mp4?v=2" type="video/mp4">
+          <source src="images/main-hero.mp4?v=7" type='video/mp4; codecs="avc1.640028"'>
+          <!-- MP4(H.264)를 못 트는 브라우저(VS Code 미리보기 등)는 WebM으로 재생 -->
+          <source src="images/main-hero.webm?v=4" type='video/webm; codecs="vp9"'>
         </video>
       </div>
       <div class="hero-inner">
@@ -877,7 +879,18 @@ function render() {
     }
   }
   $app.innerHTML = fn(params);
+  startHeroVideo();
   if (path !== lastRoute) { window.scrollTo(0, 0); lastRoute = path; }
+}
+
+/* 메인 영상 재생: innerHTML로 넣은 <video>는 autoplay 속성만으로는 재생이 시작되지 않는 경우가 있어
+   그린 뒤 직접 재생해요. ('움직임 줄이기' 설정이면 정지 이미지 그대로) */
+function startHeroVideo() {
+  const v = $app.querySelector('.hero-video');
+  if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  v.muted = true;            // 자동 재생은 소리가 꺼져 있어야 허용돼요
+  const p = v.play();
+  if (p && p.catch) p.catch(() => {});   // 브라우저가 막으면 정지 이미지(poster)가 보여요
 }
 window.addEventListener('hashchange', () => {
   // 다른 화면으로 나가면 진행 중이던 단계 초기화
